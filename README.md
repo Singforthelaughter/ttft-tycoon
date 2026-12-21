@@ -32,9 +32,42 @@ Each lesson gives you one real vLLM server setting. You play a round, change the
 
 ## Run locally
 
-Open `index.html` in a browser. It's a single file with no build step.
+Open `index.html` in a browser. There is no build step, no bundler and no dependencies. The scripts are classic `<script>` tags (not ES modules), so it also works straight from `file://`.
 
-Static, single-file web game. No build step.
+## Project layout
+
+```
+index.html        HTML markup only (screens, overlays, HUD). Loads the CSS and scripts below.
+css/style.css     All styles.
+js/               Game code. Loaded in numeric order; each file is a plain script.
+screenshots/      Images used in this README.
+```
+
+| File | What it does |
+|---|---|
+| `js/01-engine.js` | Pure simulation of the server. No DOM. `HW` (GPU specs), `MODEL`, `Sim` (scheduler, prefill, decode, KV cache), `bootPlan`, `genArrivals` (seeded RNG via `mulberry32`), `validate`. |
+| `js/02-levels.js` | Data only. `DEFAULT_CFG`, `KNOB_ORDER`, `LEVELS` (8 lessons, 3 challenges, with goals, tips, recap text). |
+| `js/03-state.js` | Shared state: `store` (localStorage), `progress`, `KNOBS`, `METRICS`, and the live `level`, `cfgLive`, `sim`. |
+| `js/04-settings.js` | Knob panel and the `vllm serve` command preview (`renderKnobs`, `buildCmd`). |
+| `js/05-flow.js` | Intro slides, level menu, `startLevel`, `newRun`, pause. |
+| `js/06-step.js` | Step mode: step forward and back, inspect a request. |
+| `js/07-results.js` | End of run: goals, stars, A/B compare, `insights`. |
+| `js/08-advisor.js` | Hints that suggest which knob to change. |
+| `js/09-audio.js` | WebAudio sound effects. |
+| `js/10-world.js` | Canvas renderer: people sprites, GPU building, rooms, VRAM tank. |
+| `js/11-tok.js` | Tok, the robot guide. |
+| `js/12-hud.js` | Live stats bar (Avg TTFT, queue, p95 ITL, KV cache). |
+| `js/13-loop.js` | Main `requestAnimationFrame` loop. Loaded last. |
+
+### Notes for contributors and agents
+- **Load order matters.** Scripts share one global scope, and top-level code runs as each file loads. A file may use only symbols from files with a lower number, or inside functions called later. Add new files to the `<script>` list in `index.html` in the right place.
+- **Where to change things:**
+  - Simulation or physics: `01-engine.js`.
+  - A lesson, challenge or goal: `02-levels.js`.
+  - A new knob: add it to `DEFAULT_CFG` and `KNOB_ORDER` in `02-levels.js`, to `KNOBS` in `03-state.js`, and to the engine in `01-engine.js`. `04-settings.js` renders it.
+  - Visuals: `10-world.js` for the canvas, `css/style.css` for the page.
+- The engine has no DOM access, so it can be tested on its own in Node. The simulation is deterministic for a given seed.
+- Progress is stored in `localStorage` under the game's keys (see `store` in `03-state.js`).
 
 ## Deploy on Vercel
 
