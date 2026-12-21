@@ -1,4 +1,4 @@
-// Menu and flow: intro slides, level select, starting a level, progressive UI reveal.
+// Menu and flow: intro slides, level select, START handler, startLevel, newRun, pause, progressive UI reveal.
 // ===================== menu & flow =====================
 function done(i) { return progress[LEVELS[i].id] || 0; }
 function unlocked(i) { return unlockAll || i === 0 || done(i - 1) > 0; }

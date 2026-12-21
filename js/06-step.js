@@ -1,4 +1,4 @@
-// Step mode: single-step forward/back through a run.
+// Step mode: single-step forward/back through a run, keyboard shortcuts, pause/speed buttons, tile highlights.
 // ---------- step mode ----------
 function afterStep() {
   stall = null; sim.events.length = 0;

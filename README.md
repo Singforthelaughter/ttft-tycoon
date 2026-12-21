@@ -47,10 +47,10 @@ screenshots/      Images used in this README.
 |---|---|
 | `js/01-engine.js` | Pure simulation of the server. No DOM. `HW` (GPU specs), `MODEL`, `Sim` (scheduler, prefill, decode, KV cache), `bootPlan`, `genArrivals` (seeded RNG via `mulberry32`), `validate`. |
 | `js/02-levels.js` | Data only. `DEFAULT_CFG`, `KNOB_ORDER`, `LEVELS` (8 lessons, 3 challenges, with goals, tips, recap text). |
-| `js/03-state.js` | Shared state: `store` (localStorage), `progress`, `KNOBS`, `METRICS`, and the live `level`, `cfgLive`, `sim`. |
+| `js/03-state.js` | Shared state: `store` (localStorage), `progress`, `KNOBS`, `METRICS`, the `$` DOM helper, `visibleKnobs`, `canEdit`, and the live `level`, `cfgLive`, `sim`. |
 | `js/04-settings.js` | Knob panel and the `vllm serve` command preview (`renderKnobs`, `buildCmd`). |
-| `js/05-flow.js` | Intro slides, level menu, `startLevel`, `newRun`, pause. |
-| `js/06-step.js` | Step mode: step forward and back, inspect a request. |
+| `js/05-flow.js` | Intro slides, level menu, START handler, `startLevel`, `newRun`, pause. |
+| `js/06-step.js` | Step mode: step forward and back, inspect a step. Also the pause/speed buttons and keyboard shortcuts. |
 | `js/07-results.js` | End of run: goals, stars, A/B compare, `insights`. |
 | `js/08-advisor.js` | Hints that suggest which knob to change. |
 | `js/09-audio.js` | WebAudio sound effects. |
@@ -64,7 +64,7 @@ screenshots/      Images used in this README.
 - **Where to change things:**
   - Simulation or physics: `01-engine.js`.
   - A lesson, challenge or goal: `02-levels.js`.
-  - A new knob: add it to `DEFAULT_CFG` and `KNOB_ORDER` in `02-levels.js`, to `KNOBS` in `03-state.js`, and to the engine in `01-engine.js`. `04-settings.js` renders it.
+  - A new knob: add to `DEFAULT_CFG` (value must be one of `KNOBS[k].vals` for list knobs) and to `KNOB_ORDER` at the slot of the lesson that teaches it (or `RESTART_KNOBS` for restart-type knobs) in `02-levels.js`; add to `KNOBS` in `03-state.js`; use `cfg.<key>` in `01-engine.js`; emit its flag in `buildCmd` in `04-settings.js` (it is hand-written per flag, so a new knob is otherwise missing from the vllm command preview); add a lesson in `LEVELS` with `knob:'<key>'`. `renderKnobs` draws the control automatically. Optional: an insights line in `07-results.js` and a hint in `08-advisor.js`.
   - Visuals: `10-world.js` for the canvas, `css/style.css` for the page.
 - The engine has no DOM access, so it can be tested on its own in Node. The simulation is deterministic for a given seed.
 - Progress is stored in `localStorage` under the game's keys (see `store` in `03-state.js`).

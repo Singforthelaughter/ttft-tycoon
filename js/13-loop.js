@@ -1,4 +1,4 @@
-// Main loop: requestAnimationFrame tick, speed, pause. Loaded last; boots the game.
+// Main loop: requestAnimationFrame tick and boot. Loaded last.
 // ===================== loop =====================
 let adviceT = 0;
 function frame(ts) {
