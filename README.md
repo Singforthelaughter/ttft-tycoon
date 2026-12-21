@@ -88,3 +88,7 @@ vercel --prod # production
 ## Notes
 - Fonts load from Google Fonts (Press Start 2P, VT323). Offline, it falls back to a system font.
 - Progress is saved in the browser's localStorage, per domain. Scores from the claude.ai version won't carry over.
+
+## License
+
+[MIT](LICENSE)
