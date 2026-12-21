@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TTFT Tycoon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#12132a;--panel:#1d1f42;--panel2:#262a57;--line:#3d4387;--ink:#e8ecff;--dim:#8f96c9;
+  --cyan:#4fd1ff;--green:#5df27a;--blue:#4f7cff;--yellow:#ffd23f;--red:#ff4f6d;--orange:#ff9f43;--gold:#ffbf3f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'VT323',monospace;font-size:20px;line-height:1.2}
+code{color:var(--cyan);font-size:18px}
+b{color:var(--yellow);font-weight:normal}
+button{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--ink);background:var(--panel2);border:0;padding:9px 11px;cursor:pointer;
+  box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.08),0 0 0 2px var(--line)}
+button:hover{background:#323779}
+button.on{background:var(--blue);color:#fff}
+button.go{background:#1f8a4a} button.go:hover{background:#26a85a}
+button.warn{background:#a8432f}
+button:disabled{opacity:.4;cursor:not-allowed}
+#app{max-width:1180px;margin:0 auto;padding:12px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+header h1{font-family:'Press Start 2P';font-size:13px;margin:0;color:var(--yellow);text-shadow:2px 2px 0 #7a3b00}
+#lvlName{font-family:'Press Start 2P';font-size:9px;color:var(--cyan)}
+.sp{flex:1}
+#clock{font-family:'Press Start 2P';font-size:9px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}
+.grid.solo{grid-template-columns:1fr;max-width:900px;margin:0 auto}
+.hidden{display:none!important}
+#inspect{margin-top:10px;background:#0d0e22;box-shadow:0 0 0 2px var(--yellow);padding:8px 10px;font-size:18px}
+#inspect .h{font-family:'Press Start 2P';font-size:9px;color:var(--yellow);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#inspect ul{margin:4px 0;padding-left:18px} #inspect li{margin:2px 0}
+#inspect .warn{color:var(--red)} #inspect .dim{color:var(--dim);font-size:16px}
+.tile.new{animation:pop .9s ease-out 2}
+@keyframes pop{50%{box-shadow:0 0 0 3px var(--yellow),0 0 14px rgba(255,210,63,.6)}}
+.slide{text-align:center;padding:6px 4px}
+.slide canvas{width:192px;height:96px;image-rendering:pixelated;margin:6px auto 12px;display:block}
+.slide h2{text-align:center}
+.slide p{font-size:22px;max-width:460px;margin:0 auto}
+.dots{text-align:center;margin-top:10px;color:var(--line);letter-spacing:6px}
+.dots .on{color:var(--yellow)}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.box{background:var(--panel);box-shadow:0 0 0 2px var(--line),4px 4px 0 2px #0a0b1c;padding:10px}
+#world{width:100%;aspect-ratio:16/9;display:block;background:#0d0e22;image-rendering:pixelated}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+.tile{background:var(--panel2);padding:6px 8px;box-shadow:0 0 0 2px var(--line)}
+.tile .k{font-size:16px;color:var(--dim)}
+.tile .v{font-family:'Press Start 2P';font-size:12px;margin-top:4px}
+.tile.main{box-shadow:0 0 0 2px var(--yellow)} .tile.main .v{color:var(--yellow)}
+.tile.hl{box-shadow:0 0 0 2px var(--cyan)}
+.bd{margin-top:10px;display:flex;align-items:center;gap:8px;font-size:18px}
+.bdbar{flex:1;height:14px;background:#0d0e22;display:flex;box-shadow:0 0 0 2px var(--line)}
+.bdbar div{height:100%;transition:width .3s}
+#status{font-size:17px;color:var(--dim);margin-top:6px}
+#advisor{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
+#tok{width:44px;height:44px;image-rendering:pixelated;flex:none}
+#bubble{background:#f4f1de;color:#1b1b35;padding:8px 10px;font-size:19px;flex:1;box-shadow:0 0 0 2px #1b1b35;min-height:48px}
+#bubble b{color:#a8432f} #bubble code{color:#2147b8}
+.panel h3{font-family:'Press Start 2P';font-size:9px;margin:0 0 10px;color:var(--yellow)}
+.knob{padding:8px;margin-bottom:8px;background:var(--panel2);box-shadow:0 0 0 2px var(--line)}
+.knob.focus{box-shadow:0 0 0 2px var(--yellow);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 3px var(--yellow),0 0 12px rgba(255,210,63,.5)}}
+.knob.lock{opacity:.45}
+.knob .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.knob .name{font-size:19px}
+.knob .val{font-family:'Press Start 2P';font-size:9px;color:var(--yellow)}
+.knob .q{font-family:'Press Start 2P';font-size:8px;padding:3px 6px}
+.knob .help{font-size:16px;color:var(--dim);margin-top:4px;display:none}
+.knob.open .help,.knob.focus .help{display:block}
+.knob .flag{font-size:15px;color:var(--cyan)}
+.seg{display:flex;gap:6px;margin-top:6px}
+.seg button{flex:1;font-size:9px;padding:7px 4px}
+input[type=range]{width:100%;accent-color:var(--yellow);margin:6px 0 0}
+#mem{font-size:16px;color:var(--dim);margin:6px 0}
+#err{color:var(--red);font-size:17px}
+#cmdWrap{margin-top:8px}
+#cmd{font-family:monospace;font-size:11px;background:#0d0e22;color:var(--green);padding:8px;white-space:pre-wrap;word-break:break-all;box-shadow:0 0 0 2px var(--line);margin-top:6px;display:none}
+.link{background:none;box-shadow:none;color:var(--dim);font-family:'VT323';font-size:17px;padding:2px 0;text-decoration:underline}
+.link:hover{background:none;color:var(--ink)}
+.overlay{position:fixed;inset:0;background:rgba(6,7,20,.84);display:flex;align-items:center;justify-content:center;z-index:10;padding:14px}
+.overlay.hide{display:none}
+.modal{max-width:680px;width:100%;max-height:92vh;overflow:auto}
+.modal h2{font-family:'Press Start 2P';font-size:13px;color:var(--yellow);margin:4px 0 12px;text-shadow:2px 2px 0 #7a3b00}
+.modal h4{font-family:'Press Start 2P';font-size:9px;color:var(--cyan);margin:14px 0 6px}
+.modal p{margin:6px 0}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+@media(max-width:600px){.levels{grid-template-columns:repeat(2,1fr)}}
+.lv{background:var(--panel2);padding:9px;text-align:left;font-family:'VT323';font-size:18px;color:var(--ink)}
+.lv .n{font-family:'Press Start 2P';font-size:8px;color:var(--cyan);margin-bottom:4px}
+.lv .st{color:var(--yellow);margin-top:4px}
+.lv.lock{opacity:.35;cursor:not-allowed}
+ul{padding-left:20px;margin:6px 0} li{margin:4px 0}
+.pass{color:var(--green)} .fail{color:var(--red)}
+.bigstars{font-size:40px;color:var(--yellow);letter-spacing:6px;text-align:center}
+.bigstars .off{color:#3a3f74}
+table{border-collapse:collapse;width:100%;font-size:19px}
+th{font-family:'Press Start 2P';font-size:8px;color:var(--dim);text-align:right;padding:4px 6px}
+th:first-child{text-align:left}
+td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child{text-align:left}
+.better{color:var(--green)} .worse{color:var(--red)}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.lb tr.me td{color:var(--green)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>TTFT TYCOON</h1>
+    <span id="lvlName"></span>
+    <span class="sp"></span>
+    <span id="clock"></span>
+    <button id="bStart" class="go">START</button>
+    <button id="bBack" class="hidden" title="Step back (←)">◀ STEP</button>
+    <button id="bPause">PAUSE</button>
+    <button id="bFwd" class="hidden" title="Step forward (→)">STEP ▶</button>
+    <button id="bSpeed">SPEED 2x</button>
+    <button id="bMenu">MENU</button>
+  </header>
+
+  <div class="grid" id="grid">
+    <div class="box">
+      <canvas id="world" width="960" height="540"></canvas>
+      <div class="tiles">
+        <div class="tile main" id="tl_avgTTFT"><div class="k">Avg TTFT</div><div class="v" id="tAvg">-</div></div>
+        <div class="tile" id="tl_queue"><div class="k">Queue</div><div class="v" id="tQ">-</div></div>
+        <div class="tile" id="tl_itl"><div class="k" id="tItlK">p95 ITL</div><div class="v" id="tItl">-</div></div>
+        <div class="tile" id="tl_kv"><div class="k">KV cache used</div><div class="v" id="tKv">-</div></div>
+      </div>
+      <div class="bd" id="bdRow"><span>TTFT =</span>
+        <div class="bdbar"><div id="bdQ" style="background:var(--orange);width:0"></div><div id="bdP" style="background:var(--blue);width:0"></div></div>
+        <span id="bdTxt" style="min-width:220px"></span>
+      </div>
+      <div id="status"></div>
+      <div id="inspect" class="hidden"></div>
+      <div id="advisor"><canvas id="tok" width="16" height="16"></canvas><div id="bubble">Hi, I'm Tok. Open the MENU to pick a lesson.</div></div>
+    </div>
+
+    <div class="box panel">
+      <h3>SETTINGS</h3>
+      <div id="knobs"></div>
+      <div id="mem"></div>
+      <div id="err"></div>
+      <button id="bApply" class="go" style="width:100%">APPLY</button>
+      <div id="cmdWrap"><button class="link" id="bCmd">show vllm command</button><div id="cmd"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hide" id="ovIntro"><div class="modal box" style="max-width:560px">
+  <div class="slide"><canvas id="slideArt" width="64" height="32"></canvas><h2 id="slideT"></h2><p id="slideP"></p></div>
+  <div class="dots" id="slideDots"></div>
+  <div class="foot" style="justify-content:space-between"><button class="link" id="bSkip">skip</button><button class="go" id="bSlide">NEXT</button></div>
+</div></div>
+
+<div class="overlay hide" id="ovMenu"><div class="modal box">
+  <h2>TTFT TYCOON</h2>
+  <p style="color:var(--dim)">Start with the lessons. Each one teaches one setting.</p>
+  <h4>LESSONS</h4><div class="levels" id="gridL"></div>
+  <h4>CHALLENGES</h4><div class="levels" id="gridC"></div>
+  <div class="foot"><button id="bHow">HOW IT WORKS</button><button id="bSound">SOUND ON</button><button id="bUnlock">UNLOCK ALL</button><button id="bResume" class="go" style="display:none">RESUME</button></div>
+</div></div>
+
+<div class="overlay hide" id="ovInfo"><div class="modal box">
+  <h2 id="inTitle"></h2>
+  <div id="inBody"></div>
+  <div class="foot" id="inFoot"></div>
+</div></div>
+
+<script>
+// ===== Simulation engine (no DOM) =====
+// Simplified model of vLLM V1 scheduling for Qwen3.5-4B (hybrid) on one NVIDIA L4.
+const HW = { vram: 24e9, bw: 300e9 };
+const MODEL = {
+  wBytes: { bf16: 8.0e9, fp8: 4.6e9 },
+  flopsPerTok: 8e9,
+  eff: { bf16: 60e12, fp8: 110e12 },
+  kvPerTok: 32768,      // full-attention layers only, bf16
+  statePerSeq: 50.3e6,  // linear-attention state per request (fp32)
+  overhead: 2.0e9,
+  attnCoef: 1.6e-9,     // ms per (token x context) for prefill attention
+};
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function derive(cfg) {
+  const weights = MODEL.wBytes[cfg.wq];
+  const pool = cfg.util * HW.vram - weights - MODEL.overhead;
+  const kvTok = MODEL.kvPerTok * (cfg.kvd === 'fp8' ? 0.5 : 1);
+  const state = MODEL.statePerSeq * (cfg.mtp ? 3 : 1); // spec decode keeps a state copy per speculative token
+  return { weights, pool, kvTok, state, eff: MODEL.eff[cfg.wq] };
+}
+
+// Returns null if the server can start, else an error string (like vLLM startup failures).
+function validate(cfg) {
+  const d = derive(cfg);
+  if (d.pool <= 0) return 'CUDA out of memory while loading weights. Raise --gpu-memory-utilization or quantise.';
+  if (cfg.maxTok < cfg.maxSeqs) return 'max-num-batched-tokens (' + cfg.maxTok + ') must be >= max-num-seqs (' + cfg.maxSeqs + ').';
+  if (cfg.maxSeqs * d.state > d.pool * 0.9)
+    return 'Not enough memory for the linear-attention state of ' + cfg.maxSeqs + ' sequences' + (cfg.mtp ? ' (MTP triples it)' : '') + '. Lower --max-num-seqs, or free memory (fp8 weights, higher utilisation).';
+  if (d.state + cfg.maxLen * d.kvTok > d.pool)
+    return 'One max-model-len request would not fit in KV cache. Lower --max-model-len.';
+  return null;
+}
+
+// Restart time (game seconds, scaled down about 5x from a real boot so it fits a short round).
+function bootPlan(cfg) {
+  const plan = [
+    ['Starting container', 2000],
+    [cfg.hfCache === false ? 'Downloading weights' : 'Loading weights from cache', cfg.hfCache === false ? 23000 : 3000],
+    [cfg.compileCache ? 'torch.compile (cache hit)' : 'torch.compile (from scratch)', cfg.compileCache ? 2000 : 10000],
+  ];
+  if (cfg.graphs !== false) plan.push(['Capturing CUDA graphs', 5000]);
+  plan.push(['Setting up KV cache', 1000]);
+  return plan;
+}
+function bootMs(cfg) { return bootPlan(cfg).reduce((a, b) => a + b[1], 0); }
+
+function genArrivals(level, seed) {
+  const rnd = mulberry32(seed);
+  const out = [];
+  let t = 0, id = 0;
+  const pick = (a, b) => Math.round(a + rnd() * (b - a));
+  while (true) {
+    const rate = typeof level.rate === 'function' ? level.rate(t) : level.rate;
+    t += (-Math.log(1 - rnd()) / rate) * 1000;
+    if (t >= level.duration) break;
+    const mixArr = typeof level.mix === 'function' ? level.mix(t) : level.mix;
+    let mix = mixArr[0];
+    const u = rnd(); let acc = 0;
+    for (const m of mixArr) { acc += m.p; if (u <= acc) { mix = m; break; } }
+    const prefixLen = mix.prefix || 0;
+    const prompt = prefixLen + pick(mix.prompt[0], mix.prompt[1]);
+    out.push({ id: id++, arr: t, prompt, out: pick(mix.out[0], mix.out[1]), prefixLen, big: !!mix.big, hue: Math.floor(rnd() * 6) });
+  }
+  return out;
+}
+
+class Sim {
+  constructor(level, cfg, seed = 42) {
+    this.level = level;
+    this.arrivals = genArrivals(level, seed);
+    this.ai = 0;
+    this.now = 0;
+    this.waiting = [];
+    this.running = [];
+    this.events = [];          // UI events {type, r, t}
+    this.done = [];
+    this.stats = { ttft: [], qwait: [], pref: [], itl: [], errors: 0, rejected: 0, lost: 0, truncated: 0, preempt: 0, tokens: 0, finished: 0, total: 0, steps: 0, bigSteps: 0 };
+    this.series = [];          // per second {t, ttft, queue, running, kv, itl}
+    this.win = { ttft: [], itl: [], tok: 0 };
+    this.prefixCached = false; this.prefixUsers = 0; this.prefixTok = 0;
+    this.downUntil = 0; this.broken = null;
+    this.lastStepMs = 0;
+    this.setConfig(cfg, false);
+    this.nextSample = 1000;
+  }
+
+  setConfig(cfg, restart) {
+    this.cfg = { ...cfg };
+    this.d = derive(this.cfg);
+    this.broken = validate(this.cfg);
+    if (restart) {
+      for (const r of [...this.running, ...this.waiting]) this.fail(r, 'lost');
+      this.running = []; this.waiting = [];
+      this.prefixCached = false; this.prefixUsers = 0; this.prefixTok = 0;
+      const boot = bootMs(this.cfg);
+      this.downStart = this.now; this.bootTotal = boot;
+      this.downUntil = this.now + boot;
+      this.stats.downMs = (this.stats.downMs || 0) + boot;
+      this.events.push({ type: 'restart', t: this.now, boot });
+    }
+  }
+
+  usedBytes() {
+    let u = this.prefixTok * this.d.kvTok;
+    for (const r of this.running) u += this.d.state + r.kv * this.d.kvTok;
+    return u;
+  }
+  freeBytes() { return this.d.pool - this.usedBytes(); }
+
+  fail(r, why) {
+    this.stats.errors++; this.stats.total++;
+    if (why === 'rejected') this.stats.rejected++; else this.stats.lost++;
+    this.events.push({ type: why, r, t: this.now });
+  }
+
+  arrive(r) {
+    if (this.now < this.downUntil || this.broken) { this.fail(r, 'lost'); return; }
+    if (r.prompt >= this.cfg.maxLen) { this.fail(r, 'rejected'); return; }
+    r.outEff = Math.min(r.out, this.cfg.maxLen - r.prompt);
+    if (r.outEff < r.out) this.stats.truncated++;
+    r.computed = 0; r.target = r.prompt; r.gen = 0; r.kv = 0; r.usesPrefix = false;
+    r.admitT = null; r.firstT = null; r.lastTokT = null;
+    this.waiting.push(r);
+    this.events.push({ type: 'arrive', r, t: this.now });
+  }
+
+  evictPrefix() {
+    if (this.prefixCached && this.prefixUsers === 0) { this.prefixCached = false; this.prefixTok = 0; return true; }
+    return false;
+  }
+
+  preempt(victim) {
+    const i = this.running.indexOf(victim);
+    if (i >= 0) this.running.splice(i, 1);
+    if (victim.usesPrefix) this.prefixUsers--;
+    victim.kv = 0; victim.computed = 0; victim.usesPrefix = false;
+    victim.target = victim.prompt + victim.gen;  // recompute prompt + generated tokens
+    this.waiting.unshift(victim);
+    victim.preempts = (victim.preempts || 0) + 1;
+    this.stats.preempt++;
+    this.events.push({ type: 'preempt', r: victim, t: this.now });
+  }
+
+  step() {
+    const cfg = this.cfg, d = this.d;
+    const preBefore = this.stats.preempt;
+    let budget = cfg.maxTok;
+    let admittedNow = 0;
+    const sched = [];
+    const specN = cfg.mtp ? 3 : 1;
+    // 1. running requests first (decode + unfinished prefill chunks)
+    for (let i = 0; i < this.running.length; i++) {
+      const r = this.running[i];
+      const pre = r.computed < r.target;
+      let n = pre ? Math.min(r.target - r.computed, budget) : specN;
+      if (n <= 0 || n > budget) continue;
+      while (this.freeBytes() < n * d.kvTok) {
+        if (this.evictPrefix()) continue;
+        const victim = this.running[this.running.length - 1];
+        this.preempt(victim);
+        if (victim === r) { n = 0; break; }
+      }
+      if (n === 0) { i--; continue; }
+      r.kv += n; budget -= n;
+      sched.push({ r, n, pre });
+    }
+    // 2. admit waiting requests
+    while (this.waiting.length && this.running.length < cfg.maxSeqs && budget > 0) {
+      const r = this.waiting[0];
+      let hit = 0;
+      if (cfg.prefix && r.prefixLen && this.prefixCached && r.computed === 0) hit = r.prefixLen;
+      const n = Math.min(r.target - hit, budget);
+      const need = d.state + n * d.kvTok;
+      if (this.freeBytes() < need) { if (this.evictPrefix()) continue; break; }
+      this.waiting.shift();
+      if (hit) { r.computed = hit; r.usesPrefix = true; this.prefixUsers++; this.events.push({ type: 'hit', r, t: this.now }); }
+      if (r.admitT === null) r.admitT = this.now;
+      this.running.push(r); admittedNow++;
+      r.kv += n; budget -= n;
+      sched.push({ r, n, pre: true });
+    }
+    if (!sched.length) return false;
+
+    // 3. step time
+    let nTok = 0, ctxRead = 0, decodeSeqs = 0, attn = 0;
+    for (const s of sched) {
+      nTok += s.n;
+      if (s.pre) attn += s.n * (s.r.computed + s.n / 2) * MODEL.attnCoef;
+      else { decodeSeqs++; ctxRead += s.r.kv + (s.r.usesPrefix ? s.r.prefixLen : 0); }
+    }
+    const memMs = (d.weights * (cfg.mtp ? 1.12 : 1) + ctxRead * d.kvTok + decodeSeqs * MODEL.statePerSeq * (cfg.mtp ? 1.6 : 1)) / HW.bw * 1000;
+    const compMs = nTok * MODEL.flopsPerTok / d.eff * 1000 + attn;
+    const ovh = cfg.graphs ? 3 : 3 + 9 + 0.06 * sched.length;
+    const dt = ovh + Math.max(memMs, compMs);
+    this.now += dt; this.lastStepMs = dt; this.stats.steps++;
+    if (dt > 250) this.stats.bigSteps++;
+    const preTok = nTok - decodeSeqs * specN;
+    if (dt > 200 && preTok > 1000) {
+      this.stats.stalls = (this.stats.stalls || 0) + 1;
+      this.events.push({ type: 'stall', t: this.now, dt, preTok, decoders: decodeSeqs, big: sched.filter((x) => x.pre).map((x) => x.r) });
+    }
+    this.lastStep = { nTok, decodeSeqs, prefillTok: nTok - decodeSeqs * specN, memMs, compMs, dt, t0: this.now - dt, n: this.stats.steps,
+      work: sched.map((x) => ({ id: x.r.id, n: x.n, pre: x.pre })), admitted: 0, finished: 0, firsts: 0, preempted: this.stats.preempt - preBefore };
+
+    this.lastStep.admitted = admittedNow;
+    // 4. results
+    for (const s of sched) {
+      const r = s.r;
+      if (s.pre) {
+        r.computed += s.n;
+        if (cfg.prefix && r.prefixLen && !this.prefixCached && !r.usesPrefix && r.computed >= r.prefixLen) {
+          this.prefixCached = true; this.prefixTok = r.prefixLen; r.kv -= r.prefixLen; r.usesPrefix = true; this.prefixUsers++;
+        }
+        if (r.computed >= r.target) {
+          if (r.firstT === null) {
+            r.firstT = this.now;
+            const ttft = r.firstT - r.arr;
+            this.stats.ttft.push(ttft); this.stats.qwait.push(r.admitT - r.arr); this.stats.pref.push(r.firstT - r.admitT);
+            this.win.ttft.push(ttft);
+            this.events.push({ type: 'first', r, t: this.now, ttft }); this.lastStep.firsts++;
+          }
+          r.gen += 1; r.lastTokT = this.now; this.stats.tokens++; this.win.tok++;
+        }
+      } else {
+        let k = 1;
+        if (cfg.mtp) { if (Math.random() < 0.72) { k++; if (Math.random() < 0.6) k++; } }
+        const per = (this.now - r.lastTokT) / k;
+        for (let j = 0; j < k; j++) { this.stats.itl.push(per); this.win.itl.push(per); }
+        r.gen += k; r.lastTokT = this.now; this.stats.tokens += k; this.win.tok += k;
+      }
+      if (r.gen >= r.outEff && r.computed >= r.target) {
+        const i = this.running.indexOf(r);
+        if (i >= 0) this.running.splice(i, 1);
+        if (r.usesPrefix) this.prefixUsers--;
+        r.kv = 0;
+        this.stats.finished++; this.stats.total++;
+        this.events.push({ type: 'done', r, t: this.now }); this.lastStep.finished++;
+      }
+    }
+    return true;
+  }
+
+  sample() {
+    while (this.now >= this.nextSample) {
+      const w = this.win;
+      this.series.push({
+        t: this.nextSample,
+        ttft: w.ttft.length ? avg(w.ttft) : null,
+        itl: w.itl.length ? pct(w.itl, 95) : null,
+        queue: this.waiting.length, running: this.running.length,
+        kv: Math.max(0, Math.min(1, this.usedBytes() / this.d.pool)), tok: w.tok,
+      });
+      this.win = { ttft: [], itl: [], tok: 0 };
+      this.nextSample += 1000;
+    }
+  }
+
+  // ---- history for stepping backwards ----
+  snap() {
+    const st = this.stats;
+    const reqs = [...this.waiting, ...this.running].map((r) => [r, { computed: r.computed, target: r.target, gen: r.gen, kv: r.kv, usesPrefix: r.usesPrefix, admitT: r.admitT, firstT: r.firstT, lastTokT: r.lastTokT, preempts: r.preempts, outEff: r.outEff }]);
+    return {
+      now: this.now, ai: this.ai, waiting: [...this.waiting], running: [...this.running], reqs,
+      prefixCached: this.prefixCached, prefixUsers: this.prefixUsers, prefixTok: this.prefixTok,
+      downUntil: this.downUntil, downStart: this.downStart, bootTotal: this.bootTotal, broken: this.broken, forced: this.forced,
+      cfg: this.cfg, d: this.d, nextSample: this.nextSample, seriesLen: this.series.length, lastStep: this.lastStep, lastStepMs: this.lastStepMs,
+      win: { ttft: [...this.win.ttft], itl: [...this.win.itl], tok: this.win.tok },
+      scal: { errors: st.errors, rejected: st.rejected, lost: st.lost, truncated: st.truncated, preempt: st.preempt, tokens: st.tokens, finished: st.finished, total: st.total, steps: st.steps, bigSteps: st.bigSteps, stalls: st.stalls, downMs: st.downMs },
+      lens: { ttft: st.ttft.length, qwait: st.qwait.length, pref: st.pref.length, itl: st.itl.length },
+    };
+  }
+  restore(sn) {
+    for (const [r, f] of sn.reqs) Object.assign(r, f);
+    for (const k of ['now', 'ai', 'prefixCached', 'prefixUsers', 'prefixTok', 'downUntil', 'downStart', 'bootTotal', 'broken', 'forced', 'cfg', 'd', 'nextSample', 'lastStep', 'lastStepMs']) this[k] = sn[k];
+    this.waiting = [...sn.waiting]; this.running = [...sn.running];
+    this.series.length = sn.seriesLen;
+    this.win = { ttft: [...sn.win.ttft], itl: [...sn.win.itl], tok: sn.win.tok };
+    Object.assign(this.stats, sn.scal);
+    for (const k in sn.lens) this.stats[k].length = sn.lens[k];
+    this.events.length = 0;
+    this.finished = false;
+  }
+  // One loop iteration. Returns true if a GPU step ran.
+  _once(T) {
+    const fr = this.level.forceRestart;
+    if (fr && !this.forced && this.now >= fr.at) {
+      if (this.history) this.history.push(this.snap());
+      this.forced = true;
+      this.setConfig({ ...this.cfg, ...fr.change }, true);
+      this.events.push({ type: 'forced', t: this.now });
+    }
+    while (this.ai < this.arrivals.length && this.arrivals[this.ai].arr <= this.now) this.arrive(this.arrivals[this.ai++]);
+    const busy = this.now >= this.downUntil && !this.broken && (this.running.length || this.waiting.length);
+    if (busy) {
+      const sn = this.history ? this.snap() : null;
+      if (this.step()) {
+        if (sn) { this.history.push(sn); if (this.history.length > 250) this.history.shift(); }
+        this.sample(); return true;
+      }
+    }
+    const nextA = this.ai < this.arrivals.length ? this.arrivals[this.ai].arr : Infinity;
+    let next = Math.min(nextA, T);
+    if (this.now < this.downUntil) next = Math.min(next, this.downUntil);
+    this.now = Math.max(this.now, next === this.now ? this.now + 1 : next);
+    this.sample();
+    return false;
+  }
+  // Run until exactly one GPU step has happened (skipping idle time). Returns false at the end of the level.
+  stepOnce() {
+    const end = this.level.duration;
+    for (let g = 0; g < 100000; g++) {
+      if (this.now >= end) { this.finish(); return false; }
+      if (this._once(end)) return true;
+    }
+    return true;
+  }
+  stepBack() {
+    if (!this.history || !this.history.length) return false;
+    this.restore(this.history.pop());
+    return true;
+  }
+
+  // Advance simulation to time T (ms). Returns false when the level is over.
+  advance(T) {
+    const end = this.level.duration;
+    T = Math.min(T, end);
+    let guard = 0;
+    while (this.now < T && guard++ < 4000) this._once(T);
+    if (this.now >= end) { this.finish(); return false; }
+    return true;
+  }
+
+  finish() {
+    if (this.finished) return;
+    this.finished = true;
+    // requests that never got a first token count as waiting until the end
+    for (const r of [...this.waiting, ...this.running]) {
+      if (r.firstT === null) { const w = this.now - r.arr; this.stats.ttft.push(w); this.stats.qwait.push(r.admitT === null ? w : r.admitT - r.arr); this.stats.pref.push(r.admitT === null ? 0 : this.now - r.admitT); }
+    }
+  }
+
+  summary() {
+    const s = this.stats;
+    const served = s.ttft.length;
+    const totalReq = served + s.errors;
+    return {
+      avgTTFT: served ? avg(s.ttft) : 0,
+      p95TTFT: served ? pct(s.ttft, 95) : 0,
+      avgQueue: served ? avg(s.qwait) : 0,
+      avgPrefill: served ? avg(s.pref) : 0,
+      p95ITL: s.itl.length ? pct(s.itl, 95) : 0,
+      p99ITL: s.itl.length ? pct(s.itl, 99) : 0,
+      avgITL: s.itl.length ? avg(s.itl) : 0,
+      tput: s.tokens / (this.now / 1000),
+      errRate: totalReq ? s.errors / totalReq : 0,
+      errors: s.errors, rejected: s.rejected, lost: s.lost, preempt: s.preempt, truncated: s.truncated,
+      requests: totalReq, bigSteps: s.bigSteps, steps: s.steps, stalls: s.stalls || 0, downtime: s.downMs || 0,
+    };
+  }
+}
+
+function avg(a) { let s = 0; for (const x of a) s += x; return s / a.length; }
+function pct(a, p) { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor((p / 100) * b.length))]; }
+
+
+
+// ===== Levels: lessons then challenges =====
+const DEFAULT_CFG = { wq: 'bf16', kvd: 'auto', util: 0.90, maxSeqs: 16, maxTok: 2048, maxLen: 4096, prefix: false, graphs: true, mtp: false, hfCache: true, compileCache: false };
+const KNOB_ORDER = ['maxSeqs', 'wq', 'maxLen', 'maxTok', 'prefix', 'kvd'];
+const RESTART_KNOBS = ['hfCache', 'compileCache', 'graphs'];
+
+const LEVELS = [
+  {
+    id: 't0', kind: 'lesson', name: 'Meet the Server', knob: null, duration: 30000, rate: 1.2, startCfg: { maxTok: 1024 },
+    mix: [{ p: 1, prompt: [200, 600], out: [80, 160] }],
+    intro: 'Just watch this first round. Tok will point things out as they happen.',
+    tips: [
+      [1500, 'Each little person is a <b>request</b>. The paper they carry is their <b>prompt</b>.'],
+      [6000, 'They walk into the GPU building and each one gets a room.'],
+      [11000, 'A room <b>fills up blue</b> while the GPU reads the prompt. That\u2019s <b>prefill</b>. (Slowed down so you can see it.)'],
+      [16000, 'The <b>white flash</b> is the first word of the answer. The wait until that moment is <b>TTFT</b>.'],
+      [21000, 'Green means the answer is being written, one token at a time. That\u2019s <b>decode</b>. Then they leave.'],
+      [26000, 'The bar under the screen splits TTFT into waiting in line (orange) and reading the prompt (blue).'],
+    ],
+    recap: [
+      '<b>TTFT</b> (time to first token) is how long someone waits before the reply starts. It’s waiting in line + reading the prompt.',
+      '<b>ITL</b> (inter-token latency) is the gap between words once the reply is streaming. Small gaps feel fast, big gaps feel laggy.',
+      'Reading the prompt (<b>prefill</b>) is limited by how fast the GPU can do maths. Writing the reply (<b>decode</b>) is limited by how fast it can read its memory, because every step that writes the next token has to read through all of the model’s weights again.',
+      'The <b>VRAM tank</b> on the right is the GPU’s memory. The grey part is the model itself. The blue part is the <b>KV cache</b>: the GPU’s notes on every conversation in progress, so it doesn’t have to re-read them.',
+    ],
+  },
+  {
+    id: 't1', kind: 'lesson', name: 'Max Sequences', knob: 'maxSeqs', duration: 30000, rate: 7,
+    mix: [{ p: 1, prompt: [300, 800], out: [150, 300] }],
+    startCfg: { maxSeqs: 16, maxTok: 1024 },
+    intro: 'It’s the lunch rush: 7 new requests every second. But the building only has <b>16 rooms</b>, because <code>--max-num-seqs</code> is set to 16. That means only 16 requests can be worked on at the same time. Press START.',
+    watch: 'Every room is full, and the line outside keeps getting longer. Look at the TTFT bar: it’s almost all orange. People aren’t waiting because the GPU is slow. They’re waiting because there’s nowhere to sit.',
+    change: 'Give the building more rooms. Raise <b>Max sequences</b> to 96 or more, then press START.',
+    explain: 'With more rooms, people stop piling up outside, so the waiting part of TTFT mostly goes away. There’s a catch though. The GPU now works on more requests in every step, so each step takes a little longer, and ITL goes up a bit. You’re trading a slightly slower stream for everyone in exchange for nobody stuck in line.',
+    goals: [{ k: 'avgTTFT', lt: 600, label: 'Avg TTFT under 600 ms' }],
+    affects: ['avgTTFT', 'avgQueue', 'p95ITL', 'tput'], dir: 'up',
+  },
+  {
+    id: 't2', kind: 'lesson', name: 'Weight Precision', knob: 'wq', duration: 30000, rate: 7,
+    mix: [{ p: 1, prompt: [300, 800], out: [150, 300] }],
+    startCfg: { maxSeqs: 128, maxTok: 1024 },
+    intro: 'Same crowd, and now there are enough rooms. The model’s weights are stored as <b>BF16</b>, which is 2 bytes per number, about 8 GB in total. Press START.',
+    watch: 'Hardly anyone is waiting now, so TTFT is mostly prompt-reading time. Reading a prompt is heavy maths, and BF16 maths is the slower option on an L4.',
+    change: 'Switch <b>Weights</b> to <b>FP8</b> (<code>--quantization fp8</code>), then press START.',
+    explain: 'FP8 stores each number in 1 byte instead of 2. That helps in three ways. The L4 has special hardware that does FP8 maths about twice as fast, so prompts get read quicker and TTFT drops. Every reply step has to read through all the weights, and now there are half as many bytes to read, so ITL drops too. And you free up about 3.4 GB of memory for the KV cache. The downside is a tiny loss in answer quality, which at 8-bit is usually too small to notice.',
+    goals: [{ k: 'avgTTFT', lt: 120, label: 'Avg TTFT under 120 ms' }],
+    affects: ['avgTTFT', 'avgPrefill', 'p95ITL', 'tput'],
+  },
+  {
+    id: 't3', kind: 'lesson', name: 'Max Model Length', knob: 'maxLen', duration: 30000, rate: 3,
+    mix: [{ p: 0.8, prompt: [500, 1500], out: [150, 300] }, { p: 0.2, prompt: [5000, 7000], out: [150, 300], big: true }],
+    startCfg: { maxSeqs: 64, wq: 'fp8', maxTok: 1024 },
+    intro: 'Some customers are pasting in whole contracts, 5,000 to 7,000 tokens long (the long papers with a red tip). The server only accepts up to 4,096 tokens per request (<code>--max-model-len 4096</code>). Press START.',
+    watch: 'The people with long papers get turned away before they even reach the door. Each one counts as an error.',
+    change: 'Raise <b>Max model length</b> so the longest prompt plus its reply fits. 8192 is enough. Then press START.',
+    explain: 'Max model length is the most tokens one request can have, counting both the prompt and the reply. Anything longer gets rejected. Raising it doesn’t use up memory by itself, because vLLM only grabs memory as tokens actually arrive. But once you let long requests in, they take longer to read and use a lot of KV cache, so average TTFT goes up. A good rule: set it to your longest real prompt plus the longest reply, with a bit of spare room. Don’t just set it to the biggest number the model supports.',
+    goals: [{ k: 'errRate', lt: 0.02, label: 'Errors under 2%', fmt: 'pct' }],
+    affects: ['errRate', 'avgTTFT', 'avgPrefill', 'p95ITL'], dir: 'up',
+  },
+  {
+    id: 't4', kind: 'lesson', name: 'Batched Tokens', knob: 'maxTok', duration: 40000, rate: 2,
+    mix: [{ p: 0.75, prompt: [200, 600], out: [300, 600] }, { p: 0.25, prompt: [6000, 7800], out: [200, 400], big: true }],
+    startCfg: { maxSeqs: 64, wq: 'fp8', maxLen: 8192, maxTok: 8192 },
+    intro: 'A mix of short chats and long documents. With <code>--max-num-batched-tokens 8192</code>, the GPU is allowed to read a whole 7,000-token document in a single step. Press START.',
+    watch: 'Watch for the red STALL banner. When a long document arrives, the GPU spends one long step reading all of it. While that happens, everyone else who’s in the middle of a reply just sits there (dark rooms with hourglasses) and gets nothing.',
+    change: 'Lower <b>Batched tokens</b> so long prompts get read in smaller pieces, spread over several steps. Don’t go too low though, or long prompts take forever to read. Then press START.',
+    explain: 'This setting is how many tokens the GPU handles in one step. People already writing a reply get their next token first, and whatever’s left over goes to reading new prompts. A big limit means a long prompt gets read in one go. Good for that person’s TTFT, but everyone else freezes while it happens. A small limit cuts the prompt into pieces, so other people keep getting tokens in between, and nobody freezes. Go too small and the long prompt takes so many steps that TTFT climbs. You’re looking for the middle ground.',
+    goals: [{ k: 'p99ITL', lt: 200, label: 'Worst stall under 200 ms' }, { k: 'avgTTFT', lt: 250, label: 'Avg TTFT under 250 ms' }],
+    affects: ['p99ITL', 'stalls', 'avgTTFT', 'avgPrefill'], dir: 'down',
+  },
+  {
+    id: 't5', kind: 'lesson', name: 'Prefix Caching', knob: 'prefix', duration: 30000, rate: 6,
+    mix: [{ p: 1, prefix: 3000, prompt: [100, 400], out: [100, 200] }],
+    startCfg: { maxSeqs: 64, wq: 'fp8', maxLen: 8192, maxTok: 1024 },
+    intro: 'A customer support bot. Every single prompt starts with the <b>same 3,000-token set of instructions</b> (the gold part of the paper), followed by a short question from the customer. Press START.',
+    watch: 'The GPU reads those same 3,000 tokens again for every person, as if it had never seen them. It can’t keep up, and the line grows.',
+    change: 'Turn <b>Prefix caching</b> ON (<code>--enable-prefix-caching</code>), then press START.',
+    explain: 'With prefix caching on, the GPU reads the shared instructions once and keeps its notes on them. Everyone after that only needs their own short question read. That’s a huge cut in work, so the line disappears and TTFT drops a lot. It only helps when prompts start with exactly the same text.',
+    goals: [{ k: 'avgTTFT', lt: 150, label: 'Avg TTFT under 150 ms' }],
+    affects: ['avgTTFT', 'avgQueue', 'avgPrefill', 'tput'],
+  },
+  {
+    id: 't6', kind: 'lesson', name: 'KV Cache Precision', knob: 'kvd', duration: 45000, rate: 1.2,
+    mix: [{ p: 1, prompt: [6000, 10000], out: [600, 1200] }],
+    startCfg: { maxSeqs: 64, wq: 'fp8', maxLen: 16384, maxTok: 1024 },
+    intro: 'Long documents, long answers. Each request needs the GPU to keep notes on around 10,000 tokens, and it holds onto them for a while. Press START and keep an eye on the VRAM tank.',
+    watch: 'The tank fills up and turns red. When there’s no room left for the next token, vLLM <b>preempts</b> someone: it kicks them out of their room (it turns orange), throws away their notes and sends them back to the line. Later they have to start over from scratch, which wastes time.',
+    change: 'Switch <b>KV cache dtype</b> to <b>FP8</b> (<code>--kv-cache-dtype fp8</code>), then press START.',
+    explain: 'FP8 stores the GPU’s notes on each token in half the space, so about twice as many tokens fit in the same memory. Nobody gets kicked out, nothing gets redone, and TTFT drops. This doesn’t make the maths any faster. It only helps when memory is what’s running out. Other ways to free up memory are FP8 weights, fewer max sequences or a lower max model length.',
+    goals: [{ k: 'preempt', lt: 3, label: 'Fewer than 3 people kicked out (preemptions)', fmt: 'int' }, { k: 'avgTTFT', lt: 1500, label: 'Avg TTFT under 1.5 s' }],
+    affects: ['preempt', 'avgTTFT', 'avgQueue', 'tput'],
+  },
+  {
+    id: 't7', kind: 'lesson', name: 'Restart Cost', knob: 'compileCache', knobs: RESTART_KNOBS, duration: 90000, rate: 2,
+    mix: [{ p: 1, prompt: [300, 1200], out: [100, 250] }],
+    startCfg: { maxSeqs: 128, maxLen: 8192, maxTok: 1024 },
+    forceRestart: { at: 15000, change: { wq: 'fp8' } },
+    intro: 'Picture a live load test where you\u2019re only allowed 25% errors. Every request that shows up while your server is restarting fails, and so does every request that was halfway through its reply.<br><br>In this lesson you’ll switch the weights to FP8 partway through, which means a restart. Watch how long the server is down and what it costs. Press START.',
+    watch: 'At 15 seconds the server restarts. Read the boot steps on the building: starting the container, loading weights, <b>torch.compile</b>, capturing CUDA graphs. Everyone who shows up during that time gets turned away.',
+    change: 'Make the restart shorter. Turn on the <b>Compile cache</b>: in Docker Compose, that means mounting <code>~/.cache/vllm</code> so vLLM can reuse its compiled code instead of compiling again. You can also try the other options. Then press START.',
+    explain: 'A restart has a few steps, and each one has its own fix. <b>Loading weights</b> is quick when they’re already on disk (mount <code>~/.cache/huggingface</code>), and painfully slow if they have to download again. <b>torch.compile</b> takes the longest the first time. Mount <code>~/.cache/vllm</code> and later restarts reuse that work, as long as you’ve already booted that config once, which is a good reason to test your configs before the round. <b>Capturing CUDA graphs</b> also takes a few seconds. <code>--enforce-eager</code> skips it, but then every decode step is slower for the rest of the round, so that trade is often not worth it. Best of all, make changes before traffic starts or during a quiet period, when a restart costs you nothing.',
+    goals: [{ k: 'errRate', lt: 0.25, label: 'Errors under 25%', fmt: 'pct' }],
+    affects: ['errRate', 'downtime', 'avgTTFT', 'p95ITL'],
+  },
+  {
+    id: 'c1', kind: 'challenge', name: 'The Contract Client', duration: 60000, rate: 3,
+    mix: [{ p: 0.85, prompt: [500, 1500], out: [150, 300] }, { p: 0.15, prompt: [5000, 7000], out: [150, 300], big: true }],
+    brief: 'All six P1 settings are unlocked. Serve everyone, including the people with 6,000-token contracts, without errors and without freezing everyone else’s replies.',
+    goals: [
+      { k: 'errRate', lt: 0.02, label: 'Errors under 2%', fmt: 'pct' },
+      { k: 'p99ITL', lt: 120, label: 'Worst stall under 120 ms' },
+      { k: 'avgTTFT', lt: 600, label: 'Avg TTFT under 600 ms' },
+    ],
+    stars: [600, 300, 210],
+  },
+  {
+    id: 'c2', kind: 'challenge', name: 'The Gauntlet', duration: 90000, gauntlet: true, restartKnobs: true,
+    rate: (t) => 3 + 2 * Math.max(0, Math.sin((t / 90000) * Math.PI * 2.2)),
+    mix: [{ p: 0.8, prompt: [150, 1500], out: [300, 1200] }, { p: 0.2, prompt: [2000, 4000], out: [300, 1200] }],
+    brief: 'A practice load test. Replies are long because the model thinks out loud, traffic comes in waves, and you’re ranked on average TTFT. Change a setting after START and the server restarts, so plan your setup first. Stay under 25% errors.',
+    goals: [
+      { k: 'errRate', lt: 0.25, label: 'Errors under 25%', fmt: 'pct' },
+      { k: 'avgTTFT', lt: 800, label: 'Avg TTFT under 800 ms' },
+    ],
+    stars: [800, 300, 200],
+  },
+  {
+    id: 'c3', kind: 'challenge', name: 'The Shapeshifter', duration: 120000, restartKnobs: true,
+    rate: (t) => (t < 40000 ? 5 : t < 80000 ? 2.2 : 3 + 6 * Math.min(1, (t - 80000) / 15000)),
+    mix: (t) => t < 40000
+      ? [{ p: 0.8, prefix: 2500, prompt: [100, 300], out: [150, 400] }, { p: 0.2, prompt: [200, 600], out: [300, 800] }]
+      : t < 80000
+        ? [{ p: 0.6, prompt: [5000, 9000], out: [300, 700], big: true }, { p: 0.4, prefix: 2500, prompt: [100, 300], out: [150, 400] }]
+        : [{ p: 1, prompt: [150, 600], out: [300, 900] }],
+    brief: 'The final boss. The traffic changes three times and you get one setup for all of it.<br><br><b>0 to 40 s, support desk:</b> 5 requests a second, most starting with the same 2,500-token instructions.<br><b>40 to 80 s, document dump:</b> 5,000 to 9,000-token documents that eat memory and can freeze everyone.<br><b>80 to 120 s, viral spike:</b> traffic ramps up to 9 short chats a second with long replies.<br><br>Every setting you\u2019ve learned matters here, and leaving out any one of them costs you badly. Restarting mid-round is allowed, but it hurts.',
+    goals: [
+      { k: 'errRate', lt: 0.05, label: 'Errors under 5%', fmt: 'pct' },
+      { k: 'p99ITL', lt: 200, label: 'Worst freeze under 200 ms' },
+      { k: 'avgTTFT', lt: 1500, label: 'Avg TTFT under 1.5 s' },
+    ],
+    stars: [1500, 600, 300],
+  },
+];
+
+const PEERS = [
+  { name: 'kv_whisperer', ttft: 176 }, { name: 'fp8_or_bust', ttft: 198 }, { name: 'prefill_pls', ttft: 240 },
+  { name: 'queue_slayer', ttft: 410 }, { name: 'bf16_forever', ttft: 2900 }, { name: 'oom_again', ttft: 6400 },
+];
+
+
+
+
+// ===================== state =====================
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('ttft2_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('ttft2_' + k, JSON.stringify(v)); } catch (e) {} },
+};
+let progress = store.get('prog', {}), unlockAll = store.get('unlock', false), muted = store.get('mute', false);
+
+const KNOBS = {
+  maxSeqs: { name: 'Max sequences', flag: '--max-num-seqs', type: 'list', vals: [8, 16, 32, 48, 64, 96, 128, 160, 200, 256],
+    help: 'How many requests the GPU works on at the same time (the rooms). When every room is taken, new people wait in line.', affects: 'waiting time, TTFT, ITL' },
+  wq: { name: 'Weights', flag: '--quantization', type: 'seg', opts: [['bf16', 'BF16'], ['fp8', 'FP8']],
+    help: 'How many bytes each number in the model uses. FP8 uses half as many: the maths runs faster on an L4, there is less to read each step, and more memory is left over.', affects: 'TTFT, ITL, free memory' },
+  maxLen: { name: 'Max model length', flag: '--max-model-len', type: 'list', vals: [2048, 4096, 8192, 16384, 32768],
+    help: 'The most tokens one request can have, prompt and reply together. Longer prompts are turned away.', affects: 'errors, memory per request' },
+  maxTok: { name: 'Batched tokens', flag: '--max-num-batched-tokens', type: 'list', vals: [256, 512, 1024, 2048, 4096, 8192, 16384],
+    help: 'How many tokens the GPU handles in one step. Big: long prompts get read in one go, but everyone else freezes meanwhile. Small: no freezing, but long prompts take more steps.', affects: 'TTFT vs freezes' },
+  prefix: { name: 'Prefix caching', flag: '--enable-prefix-caching', type: 'seg', opts: [[false, 'OFF'], [true, 'ON']],
+    help: 'If many prompts start with the same text, read it once and reuse the notes instead of reading it again every time.', affects: 'TTFT' },
+  kvd: { name: 'KV cache dtype', flag: '--kv-cache-dtype', type: 'seg', opts: [['auto', 'AUTO'], ['fp8', 'FP8']],
+    help: 'How much space the GPU’s notes on each token take. FP8 halves it, so about twice as many tokens fit and fewer people get kicked out.', affects: 'memory, preemptions' },
+  hfCache: { name: 'Weights on disk', flag: 'mount ~/.cache/huggingface', type: 'seg', opts: [[true, 'CACHED'], [false, 'DOWNLOAD']],
+    help: 'If the model files stay on the machine, a restart just loads them. If not, every restart downloads about 8 GB again.', affects: 'restart time' },
+  compileCache: { name: 'Compile cache', flag: 'mount ~/.cache/vllm', type: 'seg', opts: [[false, 'OFF'], [true, 'ON']],
+    help: 'vLLM compiles the model the first time it boots a config. Keep that folder between restarts and later boots skip most of the work.', affects: 'restart time' },
+  graphs: { name: 'CUDA graphs', flag: '--enforce-eager turns them off', type: 'seg', opts: [[true, 'ON'], [false, 'OFF (eager)']],
+    help: 'On: at boot, vLLM records its decode steps so it can replay them quickly later. Costs a few seconds at boot. Off (eager): faster boot, but every decode step is slower.', affects: 'restart time, ITL' },
+};
+const METRICS = {
+  avgTTFT: ['Avg TTFT', 'ms'], avgQueue: ['  queue wait', 'ms'], avgPrefill: ['  prefill', 'ms'], p95ITL: ['p95 ITL', 'ms'],
+  p99ITL: ['Worst freeze (p99 ITL)', 'ms'], stalls: ['Stalls (steps over 200 ms)', 'int'], downtime: ['Time server was down', 'sec'], tput: ['Throughput', 'tps', true], errRate: ['Errors', 'pct'], preempt: ['Kicked out (preemptions)', 'int'],
+};
+
+let level = null, li = 0, phase = 'idle';  // idle | A_ready | A_run | B_ready | B_run | C_ready | C_run | done
+let cfgLive = { ...DEFAULT_CFG }, cfgDraft = { ...DEFAULT_CFG };
+let sim = null, running = false, paused = false, speed = 2, simClock = 0, lastTs = 0;
+let resA = null, cfgA = null, runStartCfg = null, tipI = 0;
+
+const isLesson = () => level && level.kind === 'lesson';
+const visibleKnobs = () => {
+  if (!level) return [];
+  if (level.kind === 'challenge') return level.restartKnobs ? [...KNOB_ORDER, ...RESTART_KNOBS] : KNOB_ORDER;
+  if (level.knobs) return level.knobs;
+  if (!level.knob) return [];
+  return KNOB_ORDER.slice(0, KNOB_ORDER.indexOf(level.knob) + 1);
+};
+const canEdit = () => {
+  if (!level) return false;
+  if (level.kind === 'challenge') return phase !== 'done';
+  return phase === 'B_ready';
+};
+
+// ===================== settings panel =====================
+function renderKnobs() {
+  const box = $('knobs'); box.innerHTML = '';
+  const vis = visibleKnobs();
+  if (!vis.length) { box.innerHTML = '<div style="color:var(--dim);font-size:17px">Nothing to change in this lesson. Just watch.</div>'; }
+  for (const k of vis) {
+    const K = KNOBS[k];
+    if (k === RESTART_KNOBS[0]) { const hd = document.createElement('h3'); hd.textContent = 'RESTART SETUP'; hd.style.marginTop = '12px'; box.appendChild(hd); }
+    const focus = isLesson() && level.knob === k && phase === 'B_ready';
+    const el = document.createElement('div');
+    el.className = 'knob' + (focus ? ' focus' : '') + (canEdit() ? '' : ' lock');
+    const valTxt = K.type === 'seg' ? '' : `<span class="val">${Number(cfgDraft[k]).toLocaleString()}</span>`;
+    el.innerHTML = `<div class="top"><span class="name">${K.name}</span>${valTxt}<button class="q">?</button></div>`;
+    if (K.type === 'seg') {
+      const seg = document.createElement('div'); seg.className = 'seg';
+      for (const [v, t] of K.opts) {
+        const b = document.createElement('button'); b.textContent = t; b.disabled = !canEdit();
+        if (cfgDraft[k] === v) b.className = 'on';
+        b.onclick = () => { cfgDraft[k] = v; blip(660, 0.03); renderKnobs(); };
+        seg.appendChild(b);
+      }
+      el.appendChild(seg);
+    } else {
+      const r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = K.vals.length - 1; r.step = 1;
+      r.value = Math.max(0, K.vals.indexOf(cfgDraft[k])); r.disabled = !canEdit();
+      r.oninput = () => { cfgDraft[k] = K.vals[+r.value]; el.querySelector('.val').textContent = cfgDraft[k].toLocaleString(); renderFooter(); };
+      r.onchange = () => renderKnobs();
+      el.appendChild(r);
+    }
+    const h = document.createElement('div'); h.className = 'help';
+    h.innerHTML = `<div class="flag">${K.flag}</div>${K.help}<div style="color:var(--yellow)">Affects: ${K.affects}</div>`;
+    el.appendChild(h);
+    el.querySelector('.q').onclick = () => el.classList.toggle('open');
+    box.appendChild(el);
+  }
+  renderFooter();
+}
+
+function renderFooter() {
+  const d = derive(cfgDraft);
+  const kvTokens = Math.max(0, Math.floor(d.pool / d.kvTok));
+  let memTxt = `VRAM: model ${(d.weights / 1e9).toFixed(1)} GB, room for about ${Math.round(kvTokens / 1000)}k tokens of notes (KV)`;
+  if (visibleKnobs().includes('compileCache')) {
+    const plan = bootPlan(cfgDraft);
+    memTxt += `<br>A restart takes <b>${(bootMs(cfgDraft) / 1000).toFixed(0)} s</b>: ` + plan.map((x) => `${x[0].toLowerCase()} ${x[1] / 1000}s`).join(', ') + '. (Game time. A real boot takes about 5x longer.)';
+  }
+  $('mem').innerHTML = memTxt;
+  const v = validate(cfgDraft);
+  $('err').textContent = v ? 'Server would fail to start: ' + v : '';
+  const changed = JSON.stringify(cfgDraft) !== JSON.stringify(cfgLive);
+  const mid = level && level.kind === 'challenge' && running;
+  const b = $('bApply');
+  b.style.display = level && level.kind === 'challenge' ? '' : 'none';
+  b.disabled = !changed || !canEdit();
+  b.textContent = changed ? (mid ? 'APPLY (RESTARTS SERVER)' : 'APPLY') : 'APPLIED';
+  b.className = mid && changed ? 'warn' : 'go';
+  $('cmd').textContent = buildCmd(cfgDraft);
+}
+
+function buildCmd(c) {
+  const p = ['vllm serve Qwen/Qwen3.5-4B', '--port 8000', '--language-model-only'];
+  if (c.wq === 'fp8') p.push('--quantization fp8');
+  if (c.kvd === 'fp8') p.push('--kv-cache-dtype fp8');
+  p.push('--max-num-seqs ' + c.maxSeqs, '--max-num-batched-tokens ' + c.maxTok, '--max-model-len ' + c.maxLen);
+  p.push(c.prefix ? '--enable-prefix-caching' : '--no-enable-prefix-caching');
+  if (c.graphs === false) p.push('--enforce-eager');
+  return p.join(' \\\n  ');
+}
+$('bCmd').onclick = () => { const c = $('cmd'); const show = c.style.display !== 'block'; c.style.display = show ? 'block' : 'none'; $('bCmd').textContent = show ? 'hide vllm command' : 'show vllm command'; };
+
+$('bApply').onclick = () => {
+  if (!sim) return;
+  cfgLive = { ...cfgDraft };
+  const mid = running;
+  sim.setConfig(cfgLive, mid);
+  const v = validate(cfgLive);
+  if (v) say('Server failed to start: ' + v + ' Every request fails until you fix it.', 'bad');
+  else if (mid) say('Restarting. Anyone mid-reply, and anyone who shows up before it’s back, gets an error.', 'bad');
+  else say('Applied. Press START when ready.');
+  blip(v ? 120 : 880, 0.08);
+  renderFooter();
+};
+
+// ===================== menu & flow =====================
+function done(i) { return progress[LEVELS[i].id] || 0; }
+function unlocked(i) { return unlockAll || i === 0 || done(i - 1) > 0; }
+
+// ---------- intro slides ----------
+const SLIDES = [
+  ['YOU RUN AN AI SERVER', 'When someone asks a chatbot a question, a GPU has to read it and write the answer. This GPU is yours.', 'server'],
+  ['PEOPLE HATE WAITING', 'Your score is how long people wait before their answer starts. That wait is called TTFT.', 'wait'],
+  ['TURN THE KNOBS', 'Each lesson gives you one real server setting. Play, change it, play again, compare.', 'knob'],
+];
+let slideI = 0;
+function drawSlideArt(kind) {
+  const c = $('slideArt').getContext('2d'); c.clearRect(0, 0, 64, 32);
+  const r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  const person = (x, y, body) => { r(x + 1, y, 4, 3, '#f2c9a0'); r(x + 1, y, 4, 1, '#1b1b35'); r(x + 2, y + 1, 1, 1, '#1b1b35'); r(x + 4, y + 1, 1, 1, '#1b1b35'); r(x + 1, y + 3, 4, 3, body); r(x + 1, y + 6, 1, 2, '#2a2d55'); r(x + 4, y + 6, 1, 2, '#2a2d55'); };
+  r(0, 30, 64, 2, '#3a3256');
+  if (kind === 'server') {
+    r(22, 4, 22, 26, '#5a4f8f'); r(20, 2, 26, 4, '#4a3c86'); r(25, 8, 16, 14, '#0f0c22');
+    [[26, 9, '#5df27a'], [31, 9, '#4f7cff'], [36, 9, '#5df27a'], [26, 15, '#5df27a'], [31, 15, '#1d1838'], [36, 15, '#4f7cff']].forEach(([x, y, col]) => r(x, y, 4, 5, col));
+    r(23, 24, 4, 6, '#8a5a36'); r(39, 24, 4, 6, '#8a5a36');
+    person(6, 22, '#ff7a7a'); r(7, 18, 8, 2, '#f4e4bc'); person(52, 22, '#7ad1ff'); r(53, 15, 2, 2, '#ff4f6d'); r(56, 15, 2, 2, '#ff4f6d'); r(54, 16, 3, 2, '#ff4f6d');
+  } else if (kind === 'wait') {
+    [8, 18, 28].forEach((x, i) => person(x, 22, ['#ffd27a', '#b07aff', '#7affb0'][i]));
+    r(31, 17, 1, 3, '#ff4f6d'); r(31, 21, 1, 1, '#ff4f6d');
+    r(44, 8, 14, 14, '#e8ecff'); r(45, 9, 12, 12, '#1d1f42'); r(50, 11, 2, 5, '#ffd23f'); r(50, 15, 4, 1, '#ffd23f');
+  } else {
+    for (let i = 0; i < 3; i++) { const y = 6 + i * 9; r(8, y + 2, 48, 2, '#3d4387'); r(14 + i * 14, y, 5, 6, '#ffd23f'); }
+  }
+}
+function showSlide() {
+  const [t, p, k] = SLIDES[slideI];
+  $('slideT').textContent = t; $('slideP').textContent = p; drawSlideArt(k);
+  $('slideDots').innerHTML = SLIDES.map((_, i) => `<span class="${i === slideI ? 'on' : ''}">■</span>`).join('');
+  $('bSlide').textContent = slideI === SLIDES.length - 1 ? "LET'S GO" : 'NEXT';
+}
+function showIntro() { slideI = 0; showSlide(); $('ovMenu').classList.add('hide'); $('ovIntro').classList.remove('hide'); }
+function endIntro() { store.set('seenIntro', true); $('ovIntro').classList.add('hide'); if (!sim) startLevel(0); else showMenu(); }
+$('bSlide').onclick = () => { initAudio(); blip(660, 0.04); if (slideI < SLIDES.length - 1) { slideI++; showSlide(); } else endIntro(); };
+$('bSkip').onclick = () => endIntro();
+$('bHow').onclick = () => showIntro();
+
+// ---------- reveal the screen bit by bit ----------
+function applyVisibility() {
+  const lessonIdx = level && level.kind === 'lesson' ? li : 99;
+  const show = { queue: lessonIdx >= 1, itl: lessonIdx >= 2, status: lessonIdx >= 4, kv: lessonIdx >= 6 };
+  const tiles = { queue: 'tl_queue', itl: 'tl_itl', kv: 'tl_kv' };
+  for (const [k, id] of Object.entries(tiles)) {
+    const el = $(id), was = !el.classList.contains('hidden');
+    el.classList.toggle('hidden', !show[k]);
+    el.classList.toggle('new', show[k] && !was && lessonIdx < 99);
+  }
+  $('status').classList.toggle('hidden', !show.status);
+  const hasKnobs = visibleKnobs().length > 0;
+  $('knobs').closest('.panel').classList.toggle('hidden', !hasKnobs);
+  $('grid').classList.toggle('solo', !hasKnobs);
+}
+
+function showMenu() {
+  const mk = (grid, kind) => {
+    const g = $(grid); g.innerHTML = '';
+    LEVELS.forEach((L, i) => {
+      if (L.kind !== kind) return;
+      const b = document.createElement('button'); b.className = 'lv' + (unlocked(i) ? '' : ' lock');
+      const n = kind === 'lesson' ? 'LESSON ' + i : 'CHALLENGE';
+      const st = !unlocked(i) ? 'locked' : kind === 'lesson' ? (done(i) ? '✔ done' : '') : '★'.repeat(done(i)) + '☆'.repeat(3 - done(i));
+      b.innerHTML = `<div class="n">${n}</div><div>${L.name}</div><div class="st">${st}</div>`;
+      b.onclick = () => { if (unlocked(i)) startLevel(i); };
+      g.appendChild(b);
+    });
+  };
+  mk('gridL', 'lesson'); mk('gridC', 'challenge');
+  $('bResume').style.display = sim && phase !== 'done' && phase !== 'idle' ? '' : 'none';
+  $('bSound').textContent = muted ? 'SOUND OFF' : 'SOUND ON';
+  $('ovMenu').classList.remove('hide');
+}
+$('bMenu').onclick = () => { if (running) setPaused(true); showMenu(); };
+$('bResume').onclick = () => $('ovMenu').classList.add('hide');
+$('bUnlock').onclick = () => { unlockAll = true; store.set('unlock', true); showMenu(); };
+$('bSound').onclick = () => { muted = !muted; store.set('mute', muted); showMenu(); };
+
+function modal(title, html, buttons) {
+  $('inTitle').textContent = title; $('inBody').innerHTML = html;
+  const f = $('inFoot'); f.innerHTML = '';
+  for (const [label, fn, cls] of buttons) { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = () => { $('ovInfo').classList.add('hide'); fn(); }; f.appendChild(b); }
+  $('ovInfo').classList.remove('hide');
+}
+
+function startLevel(i) {
+  li = i; level = LEVELS[i];
+  $('ovMenu').classList.add('hide');
+  resA = null;
+  $('lvlName').textContent = (level.kind === 'lesson' ? 'LESSON ' + i + ': ' : 'CHALLENGE: ') + level.name;
+  applyVisibility(); tipI = 0;
+  if (level.kind === 'lesson') {
+    newRun({ ...DEFAULT_CFG, ...(level.startCfg || {}) }, 'A_ready');
+    const knobLine = level.knob ? `<p>Setting in this lesson: <b>${KNOBS[level.knob].name}</b> <code>${KNOBS[level.knob].flag}</code></p>` : '';
+    modal(level.name.toUpperCase(), `${knobLine}<p>${level.intro}</p>`, [['MENU', showMenu], ["LET'S GO", () => {}, 'go']]);
+    say(level.intro);
+  } else {
+    newRun({ ...DEFAULT_CFG }, 'C_ready');
+    const goals = level.goals.map((g) => `<li>${g.label}</li>`).join('');
+    modal(level.name.toUpperCase(), `<p>${level.brief}</p><h4>GOALS</h4><ul>${goals}</ul><p style="color:var(--dim)">Stars on avg TTFT: ★ goals met · ★★ under ${fmt(level.stars[1], 'ms')} · ★★★ under ${fmt(level.stars[2], 'ms')}. Settings are free to change before START.</p>`,
+      [['MENU', showMenu], ['SET UP', () => {}, 'go']]);
+    say('Set things up the way you want, then press START. Changing anything after that restarts the server.');
+  }
+}
+
+function newRun(cfg, ph) {
+  runStartCfg = { ...cfg };
+  cfgLive = { ...cfg }; cfgDraft = { ...cfg };
+  sim = new Sim(level, cfgLive, 42);
+  sim.history = [];
+  running = false; paused = false; simClock = 0; phase = ph;
+  sprites = []; fx = []; lastAdvice = {}; VIS = new Map(); visT = 0; walking = new Set(); stall = null;
+  $('bStart').disabled = false; $('bStart').textContent = 'START';
+  highlightTiles();
+  renderKnobs(); updateHUD(true);
+}
+
+$('bStart').onclick = () => {
+  initAudio();
+  if (!sim || running) return;
+  if (phase === 'B_ready') {
+    if (JSON.stringify(cfgDraft) === JSON.stringify(cfgA)) { say(`Change <b>${KNOBS[level.knob].name}</b> first, then press START.`, 'bad'); return; }
+    const v = validate(cfgDraft); if (v) { say('That would not start: ' + v, 'bad'); return; }
+    newRun(cfgDraft, 'B_ready');
+  }
+  if (phase === 'C_ready' && JSON.stringify(cfgDraft) !== JSON.stringify(cfgLive)) $('bApply').onclick();
+  phase = { A_ready: 'A_run', B_ready: 'B_run', C_ready: 'C_run' }[phase] || phase;
+  running = true; setPaused(false);
+  $('bStart').disabled = true; $('bStart').textContent = 'RUNNING';
+  if (phase === 'A_run') say(level.tips ? 'Here they come.' : level.watch);
+  else if (phase === 'B_run') say('Exact same crowd as before, just one setting changed. Let’s see what’s different.');
+  else say(sim.broken ? 'The server won’t start. Fix the settings and press APPLY.' : 'Doors are open!');
+  jingle([523, 659, 784]);
+  renderKnobs();
+};
+function setPaused(p) {
+  paused = p; $('bPause').textContent = p ? 'RESUME' : 'PAUSE'; $('bPause').classList.toggle('on', p);
+  const show = p && running;
+  $('bBack').classList.toggle('hidden', !show); $('bFwd').classList.toggle('hidden', !show);
+  $('inspect').classList.toggle('hidden', !show);
+  if (show) { stall = null; sprites = sprites.filter((q) => q.state === 'queue' || q.state === 'enter'); renderInspect(); }
+}
+const inspecting = () => paused && running && sim;
+
+// ---------- step mode ----------
+function afterStep() {
+  stall = null; sim.events.length = 0;
+  simClock = sim.now;
+  sprites = []; fx = []; syncQueue();
+  for (const q of sprites) q.x = q.tx;
+  cfgLive = { ...sim.cfg }; if (!canEdit() || running) cfgDraft = { ...sim.cfg };
+  renderKnobs(); updateHUD(true); renderInspect();
+  stepFlash = 6; lastSteps = sim.stats.steps;
+}
+function stepFwd() {
+  if (!inspecting()) return;
+  const alive = sim.stepOnce();
+  blip(880, 0.03);
+  afterStep();
+  if (!alive) { setPaused(false); onRunEnd(); }
+}
+function stepBackUI() {
+  if (!inspecting()) return;
+  if (!sim.stepBack()) { say('That’s as far back as I remember (the last 250 steps).'); return; }
+  blip(660, 0.03);
+  afterStep();
+}
+$('bFwd').onclick = stepFwd;
+$('bBack').onclick = stepBackUI;
+document.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT')) return;
+  if (!$('ovInfo').classList.contains('hide') || !$('ovMenu').classList.contains('hide') || !$('ovIntro').classList.contains('hide')) return;
+  if (e.code === 'Space' && running) { e.preventDefault(); setPaused(!paused); }
+  else if (e.code === 'ArrowRight' && inspecting()) { e.preventDefault(); stepFwd(); }
+  else if (e.code === 'ArrowLeft' && inspecting()) { e.preventDefault(); stepBackUI(); }
+});
+
+function renderInspect() {
+  const box = $('inspect');
+  if (!inspecting()) return;
+  const ls = sim.lastStep;
+  const back = sim.history && sim.history.length;
+  $('bBack').disabled = !back;
+  if (!ls) { box.innerHTML = '<div class="h"><span>PAUSED</span></div>Press <b>STEP ▶</b> (or →) to run the GPU for exactly one step.'; return; }
+  const dec = ls.work.filter((w) => !w.pre), pre = ls.work.filter((w) => w.pre);
+  const preTok = pre.reduce((a, w) => a + w.n, 0);
+  const bound = ls.memMs > ls.compMs ? 'memory-bound: most of the time went on reading the weights' : 'compute-bound: most of the time went on maths (reading prompts)';
+  const items = [];
+  if (dec.length) items.push(`<b>${dec.length}</b> ${dec.length === 1 ? 'person' : 'people'} writing a reply got <b>1 token</b> each`);
+  if (pre.length) items.push(`<b>${preTok.toLocaleString()}</b> prompt tokens read for <b>${pre.length}</b> ${pre.length === 1 ? 'person' : 'people'}`);
+  const ev = [];
+  if (ls.admitted) ev.push(`${ls.admitted} got a room`);
+  if (ls.firsts) ev.push(`${ls.firsts} got their first token`);
+  if (ls.finished) ev.push(`${ls.finished} finished`);
+  if (ls.preempted) ev.push(`<span class="warn">${ls.preempted} kicked out</span>`);
+  if (ev.length) items.push(ev.join(' · '));
+  box.innerHTML = `<div class="h"><span>STEP ${ls.n.toLocaleString()} · at ${(ls.t0 / 1000).toFixed(2)} s</span><span>took ${Math.round(ls.dt)} ms</span></div>
+    <ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>
+    ${ls.dt > 200 ? `<div class="warn">This step took over 200 ms, so everyone mid-reply waited that long for their next token.</div>` : ''}
+    <div class="dim">${bound}. Budget used: ${ls.nTok.toLocaleString()} of ${sim.cfg.maxTok.toLocaleString()} tokens. Rooms that did work are outlined in yellow.</div>
+    <div class="dim">← / → step back / forward · Space to resume${back ? '' : ' · (no earlier steps saved)'}</div>`;
+}
+$('bPause').onclick = () => { if (running) setPaused(!paused); };
+const SPEEDS = [0.5, 1, 2, 4, 8];
+$('bSpeed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; $('bSpeed').textContent = 'SPEED ' + speed + 'x'; };
+
+function highlightTiles() {
+  const aff = isLesson() && level.affects ? level.affects : [];
+  $('tl_queue').classList.toggle('hl', aff.includes('avgQueue'));
+  $('tl_itl').classList.toggle('hl', aff.includes('p95ITL') || aff.includes('p99ITL'));
+  $('tl_kv').classList.toggle('hl', aff.includes('preempt'));
+  $('tItlK').textContent = level && (level.id === 't4' || level.id === 'c1') ? 'Worst stall' : 'p95 ITL';
+}
+
+// ===================== end of runs =====================
+function fmt(v, u) {
+  if (u === 'pct') return (v * 100).toFixed(1) + '%';
+  if (u === 'int') return String(v);
+  if (u === 'sec') return (v / 1000).toFixed(0) + ' s';
+  if (u === 'tps') return Math.round(v) + ' tok/s';
+  return v >= 1000 ? (v / 1000).toFixed(2) + ' s' : Math.round(v) + ' ms';
+}
+function goalList(m) {
+  return level.goals.map((g) => { const ok = m[g.k] < g.lt; return { ok, html: `<li class="${ok ? 'pass' : 'fail'}">${ok ? '✔' : '✘'} ${g.label} (yours: ${fmt(m[g.k], g.fmt || 'ms')})</li>` }; });
+}
+
+function onRunEnd() {
+  running = false;
+  const m = sim.summary();
+  $('bStart').textContent = 'DONE';
+  if (phase === 'A_run' && !level.knob) {
+    progress[level.id] = 1; store.set('prog', progress);
+    phase = 'done';
+    modal('LESSON COMPLETE', `<p>Your run: avg TTFT <b>${fmt(m.avgTTFT)}</b> = queue <b>${fmt(m.avgQueue)}</b> + prefill <b>${fmt(m.avgPrefill)}</b>. p95 ITL <b>${fmt(m.p95ITL)}</b>.</p><h4>REMEMBER</h4><ul>${level.recap.map((x) => `<li>${x}</li>`).join('')}</ul>`,
+      [['MENU', showMenu], ['NEXT LESSON', () => startLevel(li + 1), 'go']]);
+    jingle([523, 659, 784, 1047]);
+    return;
+  }
+  if (phase === 'A_run') {
+    resA = m; cfgA = { ...runStartCfg }; cfgLive = { ...runStartCfg }; cfgDraft = { ...runStartCfg };
+    phase = 'B_ready';
+    const goals = goalList(m);
+    modal('RUN 1 RESULTS', `<table>${level.affects.map((k) => `<tr><td>${METRICS[k][0]}</td><td>${fmt(m[k], METRICS[k][1])}</td></tr>`).join('')}</table>
+      <h4>GOALS</h4><ul>${goals.map((x) => x.html).join('')}</ul><h4>NOW YOU TRY</h4><p>${level.change}</p>`,
+      [['CHANGE THE SETTING', () => { say(level.change); }, 'go']]);
+    $('bStart').disabled = false; $('bStart').textContent = 'START';
+    jingle([392, 330]);
+    renderKnobs();
+    return;
+  }
+  if (phase === 'B_run') {
+    const goals = goalList(m), ok = goals.every((x) => x.ok);
+    if (ok) { progress[level.id] = 1; store.set('prog', progress); }
+    phase = ok ? 'done' : 'B_ready';
+    const rows = level.affects.map((k) => {
+      const a = resA[k], b = m[k], hi = METRICS[k][2];
+      const better = hi ? b > a * 1.03 : b < a * 0.97, worse = hi ? b < a * 0.97 : b > a * 1.03;
+      return `<tr><td>${METRICS[k][0]}</td><td>${fmt(a, METRICS[k][1])}</td><td class="${better ? 'better' : worse ? 'worse' : ''}">${fmt(b, METRICS[k][1])} ${b > a * 1.03 ? '▲' : b < a * 0.97 ? '▼' : '='}</td></tr>`;
+    }).join('');
+    const kn = KNOBS[level.knob];
+    let hint = '';
+    if (!ok && level.dir && typeof cfgLive[level.knob] === 'number') {
+      const went = cfgLive[level.knob] > cfgA[level.knob] ? 'up' : 'down';
+      if (went !== level.dir) hint = `<p class="fail">You moved ${kn.name} ${went}, but this problem needs it to go ${level.dir}.</p>`;
+      else hint = `<p style="color:var(--yellow)">Right direction. Try a bigger or smaller step.</p>`;
+    }
+    const show = (k, v) => { const K = KNOBS[k]; if (K.type === 'seg') { const o = K.opts.find((x) => x[0] === v); return o ? o[1] : String(v); } return Number(v).toLocaleString(); };
+    const changed = visibleKnobs().filter((k) => cfgA[k] !== runStartCfg[k]);
+    const fromTo = (changed.length ? changed : [level.knob]).map((k) => `${KNOBS[k].name}: <b>${show(k, cfgA[k])}</b> \u2192 <b>${show(k, runStartCfg[k])}</b>`).join('<br>');
+    modal(ok ? 'LESSON COMPLETE' : 'NOT QUITE', `<p>${fromTo}</p><p style="color:var(--dim);font-size:16px">▲▼ = went up / down. <span class="better">Green</span> = better, <span class="worse">red</span> = worse.</p><table><tr><th></th><th>RUN 1</th><th>RUN 2</th></tr>${rows}</table>
+      <h4>GOALS</h4><ul>${goals.map((x) => x.html).join('')}</ul>${hint}<h4>WHY</h4><p>${level.explain}</p>`,
+      ok ? [['TRY ANOTHER VALUE', () => { phase = 'B_ready'; newRunKeepA(); }], ['NEXT', () => startLevel(li + 1), 'go']]
+         : [['MENU', showMenu], ['TRY AGAIN', () => newRunKeepA(), 'go']]);
+    if (ok) jingle([523, 659, 784, 1047]); else jingle([300, 220]);
+    return;
+  }
+  if (phase === 'C_run') {
+    phase = 'done';
+    const goals = goalList(m), ok = goals.every((x) => x.ok);
+    let stars = 0;
+    if (ok) { stars = 1; if (m.avgTTFT < level.stars[1]) stars = 2; if (m.avgTTFT < level.stars[2]) stars = 3; }
+    if (stars > done(li)) { progress[level.id] = stars; store.set('prog', progress); }
+    let lb = '';
+    if (level.gauntlet) {
+      const all = [...PEERS, { name: 'you', ttft: m.avgTTFT, me: true }].sort((a, b) => a.ttft - b.ttft);
+      lb = '<h4>LEADERBOARD</h4><table class="lb">' + all.map((p, i) => `<tr class="${p.me ? 'me' : ''}"><td>#${i + 1} ${p.name}</td><td>${fmt(p.ttft)}</td></tr>`).join('') + '</table>';
+    }
+    const rows = ['avgTTFT', 'avgQueue', 'avgPrefill', 'p95ITL', 'p99ITL', 'errRate', 'preempt'].map((k) => `<tr><td>${METRICS[k][0]}</td><td>${fmt(m[k], METRICS[k][1])}</td></tr>`).join('');
+    modal(ok ? 'CLEARED' : 'FAILED', `<div class="bigstars">${[0, 1, 2].map((i) => i < stars ? '★' : '<span class="off">★</span>').join('')}</div>
+      <ul>${goals.map((x) => x.html).join('')}</ul><table>${rows}</table><h4>WHAT HAPPENED</h4><ul>${insights(m).map((x) => `<li>${x}</li>`).join('')}</ul>${lb}`,
+      [['MENU', showMenu], ['RETRY', () => { const keep = { ...cfgLive }; newRun(keep, 'C_ready'); say('Your last flags are loaded. Adjust and press START.'); }, 'go']]);
+    jingle(stars ? [523, 659, 784, 1047] : [300, 220, 160]);
+    renderKnobs();
+  }
+}
+function newRunKeepA() { const keep = { ...cfgLive }; newRun(keep, 'B_ready'); $('bStart').disabled = false; say(level.change); }
+
+function insights(m) {
+  const c = cfgLive, out = [], tot = m.avgQueue + m.avgPrefill || 1;
+  if (m.avgQueue > m.avgPrefill) out.push(`Most of the wait (${Math.round((100 * m.avgQueue) / tot)}%) was people standing in line. Either the rooms were full (max sequences), memory was full, or the GPU couldn't read prompts fast enough to keep up.`);
+  else out.push(`Most of the wait (${Math.round((100 * m.avgPrefill) / tot)}%) was the GPU reading prompts, so the line was short. To go faster, make reading cheaper: FP8 weights, or prefix caching if prompts share a start.`);
+  if (m.rejected) out.push(`${m.rejected} people were turned away because their prompt was longer than max model length (${c.maxLen}).`);
+  if (m.lost) out.push(`${m.lost} requests failed because the server was restarting (${fmt(m.downtime, 'sec')} down in total) or couldn't start.`);
+  if (m.preempt) out.push(`${m.preempt} times someone got kicked out because memory ran out, and had to start over later. FP8 for the KV cache or weights gives more room.`);
+  if (m.p99ITL > 150) out.push(`Some replies froze for up to ${fmt(m.p99ITL)}. That happens when the GPU reads a huge prompt in one step. Lower batched tokens to split it up.`);
+  if (c.wq === 'bf16') out.push('The weights were BF16. On an L4, FP8 reads prompts about twice as fast.');
+  return out;
+}
+
+// ===================== advisor =====================
+let lastAdvice = {};
+function say(t, mood) { $('bubble').innerHTML = t; tokMood = mood || 'ok'; }
+function advise(key, t, cool, mood) { const n = performance.now(); if (lastAdvice[key] && n - lastAdvice[key] < cool) return; lastAdvice[key] = n; say(t, mood); }
+function adviceTick() {
+  if (!sim || !running || phase !== 'C_run') return;
+  const s = sim, c = s.cfg;
+  if (s.broken) return advise('broken', 'The server won’t start: ' + s.broken, 8000, 'bad');
+  if (s.now < s.downUntil) return;
+  const q = s.waiting.length, r = s.running.length, kv = s.usedBytes() / s.d.pool;
+  if (q > 8 && r >= c.maxSeqs) return advise('seats', `Every room is taken (${c.maxSeqs}) and ${q} people are waiting outside.`, 10000, 'bad');
+  if (q > 8 && kv > 0.9) return advise('kv', `There are free rooms, but memory is ${Math.round(kv * 100)}% full, so nobody new can get in.`, 10000, 'bad');
+  if (s.lastStep && s.lastStep.dt > 250) return advise('big', `One step just took ${Math.round(s.lastStep.dt)} ms and everyone mid-reply froze.`, 12000);
+  if (q === 0 && s.now > 6000) return advise('ok', 'Nobody’s waiting. Now the only delay is reading prompts.', 20000, 'happy');
+}
+
+// ===================== audio =====================
+let actx = null;
+function initAudio() { if (actx) return; try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+function blip(f, d = 0.05, type = 'square', vol = 0.04) {
+  if (muted || !actx) return;
+  try { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.value = f; g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + d); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch (e) {}
+}
+function jingle(fs) { fs.forEach((f, i) => setTimeout(() => blip(f, 0.12, 'square', 0.05), i * 110)); }
+let lastBlip = 0;
+function tick(f) { const n = performance.now(); if (n - lastBlip > 80) { lastBlip = n; blip(f, 0.03, 'square', 0.012); } }
+
+// ===================== pixel world =====================
+// Logical canvas 320 x 180, drawn at 3x.
+const W = $('world'), g = W.getContext('2d');
+const GROUND = 150, PY = GROUND - 8;          // person top y
+const BX = 118, BW = 136, BTOP = 30;           // GPU building
+const DOOR_IN = BX + 2, DOOR_OUT = BX + BW - 8;
+const QX = BX - 12, QGAP = 9, QMAX = 10;
+const HUES = [['#ff7a7a', '#b84a4a'], ['#7ad1ff', '#3f86b8'], ['#ffd27a', '#b8903f'], ['#b07aff', '#7445b8'], ['#7affb0', '#3fb870'], ['#ff9fd6', '#b85f92']];
+const SKIN = ['#f2c9a0', '#d9a066', '#8d5a3b'];
+let sprites = [], fx = [], doorIn = 0, doorOut = 0, stepFlash = 0, lastSteps = 0;
+// Slow-motion room display: prefill is held on screen for at least PRE_VIS ms (real time) so it is visible.
+const PRE_VIS = 900, FLASH = 220;
+let VIS = new Map(), visT = 0, walking = new Set();
+let stall = null;   // {dt, preTok, decoders, big:Set, until}
+function roomState(r) {
+  const realPre = r.computed < r.target;
+  const prog = realPre ? r.computed / r.target : 1;
+  if (inspecting()) return realPre ? { c: r.preempts ? '#ff9f43' : '#4f7cff', fill: Math.max(0.08, prog), pre: true } : (r.firstT !== null && sim.lastStep && r.firstT === sim.now && sim.lastStep.work.some((w) => w.id === r.id && w.pre) ? { c: '#ffffff', fill: 1 } : { c: '#5df27a', fill: 1 });
+  let v = VIS.get(r.id);
+  if (!v || (realPre && v.green)) { v = { t0: visT, green: false, flashT: 0, rec: !!r.preempts }; VIS.set(r.id, v); }
+  if (!v.green) {
+    const p = Math.min(prog, (visT - v.t0) / PRE_VIS);
+    if (p >= 1) { v.green = true; v.flashT = visT; }
+    else return { c: v.rec ? '#ff9f43' : '#4f7cff', fill: Math.max(0.08, p), pre: true };
+  }
+  if (visT - v.flashT < FLASH) return { c: '#ffffff', fill: 1 };
+  return { c: '#5df27a', fill: 1 };
+}
+
+function R(x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }
+function T(s, x, y, c, size = 5, align = 'left') { g.fillStyle = c; g.font = `${size}px "Press Start 2P"`; g.textAlign = align; g.textBaseline = 'top'; g.fillText(s, Math.round(x), Math.round(y)); }
+
+function drawPerson(p, t) {
+  const x = Math.round(p.x), y = Math.round(p.y), [body, dark] = HUES[p.r.hue % 6], skin = SKIN[p.r.id % 3];
+  const walk = Math.abs(p.vx) > 0.02 && Math.floor(t / 120) % 2 === 0;
+  R(x + 1, y, 4, 3, skin); R(x + 1, y, 4, 1, p.r.id % 2 ? '#3b2a20' : '#1b1b35');
+  const eye = p.mood === 'mad' ? '#b00020' : '#1b1b35';
+  R(x + 2, y + 1, 1, 1, eye); R(x + 4, y + 1, 1, 1, eye);
+  if (p.mood === 'sweat') R(x + 6, y, 1, 2, '#7ad1ff');
+  R(x + 1, y + 3, 4, 3, body); R(x, y + 4, 1, 2, body); R(x + 5, y + 4, 1, 2, body); R(x + 1, y + 5, 4, 1, dark);
+  R(x + 1, y + 6, 1, walk ? 1 : 2, '#2a2d55'); R(x + 4, y + 6, 1, walk ? 2 : 2, '#2a2d55'); if (walk) R(x + 2, y + 7, 1, 1, '#2a2d55');
+  if (p.scroll) {
+    const w = Math.min(20, 2 + Math.round(p.r.prompt / 450)), sx = x + 3 - w / 2;
+    R(sx, y - 4, w, 2, '#f4e4bc');
+    if (p.r.prefixLen) R(sx, y - 4, Math.min(w, Math.round(p.r.prefixLen / 450)), 2, '#ffbf3f');
+    if (p.r.big) R(sx + w - 1, y - 4, 1, 2, '#ff4f6d');
+  }
+  if (p.emote) emote(x + 1, y - 9, p.emote);
+}
+function emote(x, y, e) {
+  if (e === 'heart') { R(x, y + 1, 2, 2, '#ff4f6d'); R(x + 3, y + 1, 2, 2, '#ff4f6d'); R(x + 1, y + 2, 3, 2, '#ff4f6d'); R(x + 2, y + 4, 1, 1, '#ff4f6d'); }
+  else if (e === 'meh') { R(x, y + 2, 5, 1, '#ffd23f'); }
+  else if (e === 'mad') { R(x + 2, y, 1, 3, '#ff4f6d'); R(x + 2, y + 4, 1, 1, '#ff4f6d'); }
+  else if (e === 'x') { for (let i = 0; i < 5; i++) { R(x + i, y + i, 1, 1, '#ff4f6d'); R(x + 4 - i, y + i, 1, 1, '#ff4f6d'); } }
+}
+function spawn(r, x, state, tx) { const p = { r, x, y: PY, tx, vx: 0, state, mood: '', emote: null, scroll: true }; sprites.push(p); return p; }
+function exitSprite(r, em) { const p = spawn(r, DOOR_OUT, 'exit', 340); p.scroll = false; p.emote = em; doorOut = 10; }
+function float(text, x, y, color) { fx.push({ text, x, y, color, life: 0 }); if (fx.length > 10) fx.shift(); }
+
+function consumeEvents() {
+  for (const e of sim.events) {
+    const r = e.r;
+    if (e.type === 'arrive') { tick(1200); if (!sprites.some((q) => q.r === r && (q.state === 'queue' || q.state === 'enter'))) spawn(r, -8, 'queue', QX); }
+    else if (e.type === 'rejected') { const p = spawn(r, -8, 'reject', 26); p.emote = 'x'; float('TOO LONG', 30, PY - 20, '#ff4f6d'); blip(110, 0.12, 'sawtooth', 0.03); }
+    else if (e.type === 'lost') {
+      let p = sprites.find((s) => s.r === r && (s.state === 'queue' || s.state === 'enter'));
+      if (!p) p = spawn(r, DOOR_IN, 'leave', -12); else { p.state = 'leave'; p.tx = -12; }
+      p.emote = 'x'; p.mood = 'mad';
+    }
+    else if (e.type === 'first') tick(1600);
+    else if (e.type === 'done' && VIS.size > 600) VIS.delete(r.id);
+    else if (e.type === 'done') {
+      const ttft = r.firstT - r.arr, em = ttft < 300 ? 'heart' : ttft < 1200 ? 'meh' : 'mad';
+      const w = sprites.find((q) => q.r === r && (q.state === 'queue' || q.state === 'enter'));
+      if (w) { w.state = 'enter'; w.tx = DOOR_IN; w.thenExit = em; }
+      else exitSprite(r, em);
+    }
+    else if (e.type === 'preempt') { float('PREEMPTED', BX + BW / 2, BTOP + 12, '#ff9f43'); blip(200, 0.15, 'triangle', 0.05); }
+    else if (e.type === 'hit') { if (Math.random() < 0.2) float('CACHE HIT', BX + BW / 2, BTOP + 12, '#ffbf3f'); }
+    else if (e.type === 'stall') {
+      const hold = Math.min(2200, Math.max(900, e.dt * 2.8));
+      stall = { dt: e.dt, preTok: e.preTok, decoders: e.decoders, big: new Set(e.big), until: visT + hold, dur: hold };
+      blip(140, 0.25, 'sawtooth', 0.04);
+    }
+    else if (e.type === 'forced') {
+      cfgLive = { ...sim.cfg }; cfgDraft = { ...sim.cfg }; renderKnobs();
+      say('You just switched the weights to FP8, so the server has to restart. Everyone in the middle of a reply, and everyone who shows up before it\u2019s back, gets an error.', 'bad');
+    }
+    else if (e.type === 'restart') { blip(150, 0.3, 'sawtooth', 0.04); }
+  }
+  sim.events.length = 0;
+}
+
+function syncQueue() {
+  const idx = new Map(); sim.waiting.forEach((r, i) => { if (i < QMAX) idx.set(r, i); });
+  const runSet = new Set(sim.running), have = new Set();
+  walking = new Set();
+  for (const p of sprites) {
+    if (p.state !== 'queue' && p.state !== 'enter') continue;
+    have.add(p.r); walking.add(p.r);
+    if (p.thenExit) continue;
+    if (idx.has(p.r)) { p.state = 'queue'; p.tx = QX - idx.get(p.r) * QGAP; }
+    else if (runSet.has(p.r)) { p.state = 'enter'; p.tx = DOOR_IN; }
+    else p.state = 'gone';
+  }
+  for (const [r, i] of idx) if (!have.has(r)) {
+    const back = !!r.preempts && r.computed === 0;  // preempted: walks back out of the GPU
+    spawn(r, back ? DOOR_IN : -8, 'queue', QX - i * QGAP);
+    if (back) doorIn = 10;
+  }
+  for (const p of sprites) if (p.state === 'queue') { const w = sim.now - p.r.arr; p.mood = w > 4000 ? 'mad' : w > 1500 ? 'sweat' : ''; }
+}
+
+function moveSprites(dt) {
+  const sp = 0.1 * dt * Math.min(2, Math.max(1, speed / 2));
+  for (const p of sprites) {
+    const dx = p.tx - p.x, st = Math.min(Math.abs(dx), p.state === 'enter' ? sp * 2 : sp);
+    p.vx = Math.sign(dx) * st; p.x += p.vx;
+    if (Math.abs(p.tx - p.x) < 0.5) {
+      if (p.state === 'enter') { p.state = 'gone'; doorIn = 10; if (p.thenExit) exitSprite(p.r, p.thenExit); }
+      else if (p.state === 'exit' || p.state === 'leave') p.state = 'gone';
+      else if (p.state === 'reject') { p.state = 'leave'; p.tx = -12; }
+    }
+  }
+  sprites = sprites.filter((p) => p.state !== 'gone');
+  if (sprites.length > 150) sprites.splice(0, sprites.length - 150);
+  for (const f of fx) { f.life += dt; f.y -= dt * 0.008; }
+  fx = fx.filter((f) => f.life < 1500);
+  if (doorIn > 0) doorIn--; if (doorOut > 0) doorOut--;
+}
+
+function drawWorld(t) {
+  g.setTransform(3, 0, 0, 3, 0, 0);
+  // sky / back wall
+  R(0, 0, 320, GROUND, '#171936');
+  for (let i = 0; i < 26; i++) R((i * 53) % 320, (i * 29) % 30 + 2, 1, 1, '#4a4f90');
+  // city silhouette
+  for (let x = 0; x < 320; x += 22) { const h = 30 + ((x * 7) % 40); R(x, GROUND - h, 18, h, '#1f2247'); for (let y = GROUND - h + 4; y < GROUND - 6; y += 7) R(x + 4, y, 2, 2, '#2b2f66'); }
+  // ground
+  R(0, GROUND, 320, 30, '#2a2440'); R(0, GROUND, 320, 1, '#4a4170');
+  for (let x = 0; x < 320; x += 12) R(x, GROUND + 6, 6, 1, '#3a3256');
+  // entrance sign + queue rope
+  T('vLLM :8000', 6, 6, '#4fd1ff', 6); T('seed 42', 6, 15, '#8f96c9', 4);
+  for (let x = 20; x <= QX + 6; x += 22) { R(x, GROUND - 10, 1, 10, '#d8b45a'); }
+  R(20, GROUND - 9, QX - 14, 1, '#a8432f');
+  T('QUEUE', 22, GROUND - 22, '#8f96c9', 4);
+  if (sim && sim.waiting.length > QMAX) T('+' + (sim.waiting.length - QMAX) + ' more', 22, GROUND + 10, '#ff9f43', 5);
+
+  // GPU building
+  const roofY = BTOP, bodyY = BTOP + 10;
+  R(BX - 4, roofY, BW + 8, 10, '#3b2f6b'); R(BX - 2, roofY + 2, BW + 4, 6, '#4a3c86');
+  T('NVIDIA L4 GPU', BX + BW / 2, roofY + 3, '#ffd23f', 4, 'center');
+  R(BX, bodyY, BW, GROUND - bodyY, '#5a4f8f');
+  for (let y = bodyY + 2; y < GROUND; y += 4) for (let x = BX + ((y / 4) % 2 ? 0 : 3); x < BX + BW; x += 6) R(x, y, 5, 3, '#544989');
+  // window with rooms
+  const wx = BX + 8, wy = bodyY + 5, ww = BW - 16, wh = GROUND - bodyY - 27;
+  R(wx - 2, wy - 2, ww + 4, wh + 4, '#2b2450'); R(wx, wy, ww, wh, '#0f0c22');
+  if (sim) rooms(wx + 1, wy + 1, ww - 2, wh - 2);
+  // doors
+  const dIn = doorIn > 0, dOut = doorOut > 0;
+  R(BX + 1, GROUND - 14, 9, 14, '#2b2450'); R(BX + 2, GROUND - 13, 7, 13, dIn ? '#0b0918' : '#8a5a36'); if (!dIn) R(BX + 7, GROUND - 7, 1, 1, '#ffd23f');
+  R(BX + BW - 10, GROUND - 14, 9, 14, '#2b2450'); R(BX + BW - 9, GROUND - 13, 7, 13, dOut ? '#0b0918' : '#8a5a36'); if (!dOut) R(BX + BW - 8, GROUND - 7, 1, 1, '#ffd23f');
+  T('IN', BX + 3, GROUND - 20, '#8f96c9', 4); T('OUT', BX + BW - 12, GROUND - 20, '#8f96c9', 4);
+  // step time
+  if (sim && sim.lastStep && running) T('step ' + Math.round(sim.lastStep.dt) + ' ms', BX + BW / 2, GROUND - 13, '#e8ecff', 4, 'center');
+  // colour key
+  const key = [['#4f7cff', 'prefill'], ['#ffffff', '1st token'], ['#5df27a', 'decode'], ['#ff9f43', 'recompute']];
+  let kx = 110; key.forEach(([c, l]) => { R(kx, 7, 4, 4, c); T(l, kx + 6, 7, '#8f96c9', 4); kx += 8 + l.length * 4; });
+  T('rooms shown in slow motion', 110, 15, '#5a5f99', 4);
+  R(222, 15, 4, 4, '#4f7cff'); R(223, 16, 2, 2, '#171936'); T('reserved', 228, 15, '#8f96c9', 4);
+  // VRAM tank
+  if (sim) tank(BX + BW + 9, BTOP + 18, 12, 88);
+  // exit label
+  T('EXIT', 300, GROUND - 22, '#8f96c9', 4);
+  // people
+  for (const p of sprites) drawPerson(p, t);
+  // overlays
+  if (sim && (sim.broken || sim.now < sim.downUntil)) {
+    R(BX, bodyY + 28, BW, 28, 'rgba(10,10,30,.9)');
+    if (sim.broken) T('FAILED TO START', BX + BW / 2, bodyY + 39, '#ff4f6d', 5, 'center');
+    else {
+      const tot = sim.bootTotal || 1, el = sim.now - (sim.downStart || 0), d = el / tot;
+      let acc = 0, stage = '';
+      for (const [name, ms] of bootPlan(sim.cfg)) { acc += ms; if (el < acc) { stage = name; break; } }
+      T('RESTARTING ' + Math.ceil((sim.downUntil - sim.now) / 1000) + 's', BX + BW / 2, bodyY + 33, '#ffd23f', 5, 'center');
+      T(stage, BX + BW / 2, bodyY + 41, '#e8ecff', 4, 'center');
+      R(BX + 10, bodyY + 48, BW - 20, 3, '#0d0e22'); R(BX + 10, bodyY + 48, (BW - 20) * Math.max(0, Math.min(1, d)), 3, '#ffd23f');
+    }
+  }
+  if (stall && visT < stall.until) {
+    const bx = BX - 6, bw = BW + 12, by = BTOP - 26;
+    R(bx, by, bw, 22, '#a8132f'); R(bx + 1, by + 1, bw - 2, 20, '#d6203f');
+    T('STALL ' + Math.round(stall.dt) + ' ms', bx + bw / 2, by + 3, '#ffffff', 6, 'center');
+    T(stall.preTok.toLocaleString() + ' prompt tokens in one step', bx + bw / 2, by + 11, '#ffe0e6', 4, 'center');
+    T(stall.decoders + ' decoding users got 0 tokens', bx + bw / 2, by + 16, '#ffe0e6', 4, 'center');
+    const left = Math.max(0, (stall.until - visT) / stall.dur);
+    R(bx + 1, by + 21, Math.round((bw - 2) * left), 1, '#ffd23f');
+  }
+  for (const f of fx) { g.globalAlpha = Math.max(0, 1 - f.life / 1500); T(f.text, f.x, f.y, f.color, 5, 'center'); g.globalAlpha = 1; }
+  if (!sim) { R(80, 70, 160, 26, 'rgba(10,10,30,.88)'); T('OPEN THE MENU', 160, 79, '#ffd23f', 6, 'center'); }
+  else if (!running && phase !== 'done' && Math.floor(t / 500) % 2) T('PRESS START', 70, 60, '#ffd23f', 6, 'center');
+}
+
+function rooms(x, y, w, h) {
+  const n = sim.cfg.maxSeqs, cols = Math.ceil(Math.sqrt(n * (w / h))), rows = Math.ceil(n / cols);
+  const cw = Math.max(2, Math.floor(w / cols)), ch = Math.max(2, Math.floor(h / rows));
+  const gap = cw >= 5 && ch >= 5 ? 1 : 0;
+  const ox = x + Math.floor((w - cols * cw) / 2), oy = y + Math.floor((h - rows * ch) / 2);
+  const run = sim.running;
+  const workIds = inspecting() && sim.lastStep ? new Map(sim.lastStep.work.map((w) => [w.id, w])) : null;
+  const outlines = [];
+  for (let i = 0; i < n; i++) {
+    const cx = ox + (i % cols) * cw, cy = oy + Math.floor(i / cols) * ch, r = run[i];
+    const iw = cw - gap, ih = ch - gap;
+    if (r && workIds && workIds.has(r.id)) outlines.push([cx, cy, iw, ih, workIds.get(r.id)]);
+    if (!r) { R(cx, cy, iw, ih, '#1d1838'); continue; }
+    const inStall = stall && visT < stall.until;
+    if (inStall && stall.big.has(r) && Math.floor(visT / 150) % 2) R(cx - 1, cy - 1, iw + 2, ih + 2, '#ff4f6d');
+    if (inStall && !stall.big.has(r) && r.computed >= r.target) {
+      // this user is really decoding and gets no token during the stall
+      R(cx, cy, iw, ih, '#163626');
+      if (iw >= 4 && ih >= 5) {
+        const hx = cx + Math.floor(iw / 2) - 1, hy = cy + Math.floor(ih / 2) - 2;
+        R(hx, hy, 3, 1, '#ffd23f'); R(hx + 1, hy + 1, 1, 1, '#ffd23f'); R(hx, hy + 2, 3, 1, '#ffd23f');
+        if (Math.floor(visT / 250) % 2) R(hx + 1, hy + 2, 1, 1, '#ff9f43');
+      } else R(cx, cy, iw, ih, '#2a5a3a');
+      continue;
+    }
+    if (walking.has(r) && !inspecting()) {
+      // reserved: the request is admitted but its person is still walking to the door
+      R(cx, cy, iw, ih, '#1d1838');
+      if (iw >= 4 && ih >= 4) { R(cx, cy, iw, 1, '#4f7cff'); R(cx, cy + ih - 1, iw, 1, '#4f7cff'); R(cx, cy, 1, ih, '#4f7cff'); R(cx + iw - 1, cy, 1, ih, '#4f7cff'); }
+      continue;
+    }
+    const st = roomState(r);
+    const frozen = stall && visT < stall.until;
+    if (frozen && !st.pre && st.c === '#5df27a') {
+      R(cx, cy, iw, ih, '#163626');
+      if (iw >= 4 && ih >= 5) {
+        const hx = cx + Math.floor(iw / 2) - 1, hy = cy + Math.floor(ih / 2) - 2;
+        R(hx, hy, 3, 1, '#ffd23f'); R(hx + 1, hy + 1, 1, 1, '#ffd23f'); R(hx, hy + 2, 3, 1, '#ffd23f');
+        if (Math.floor(visT / 250) % 2) R(hx + 1, hy + 2, 1, 1, '#ff9f43');
+      } else R(cx, cy, iw, ih, '#2a5a3a');
+      continue;
+    }
+    const mode = iw >= 8 && ih >= 10 ? 'big' : iw >= 4 && ih >= 6 ? 'small' : 'tiny';
+    // background
+    if (st.pre) {
+      R(cx, cy, iw, ih, st.c === '#4f7cff' ? '#1f2a66' : '#5a3a1a');
+      const fh = Math.max(1, Math.round(ih * st.fill));
+      R(cx, cy + ih - fh, iw, fh, mode === 'tiny' ? st.c : (st.c === '#4f7cff' ? '#34509e' : '#a8642a'));
+    } else if (st.c === '#ffffff') R(cx, cy, iw, ih, '#ffffff');
+    else R(cx, cy, iw, ih, mode === 'tiny' ? (stepFlash > 0 && (i + lastSteps) % 3 === 0 ? '#b9ffca' : '#5df27a') : '#1e6b3c');
+    if (mode === 'tiny') continue;
+    const [body, dark] = HUES[r.hue % 6], skin = SKIN[r.id % 3];
+    const phase = (visT / 140 + i * 1.7);
+    if (mode === 'big') {
+      const sc = iw >= 20 && ih >= 16 ? 2 : 1;            // double-size person when the room has space
+      const px = cx + 1, py = cy + ih - 8 * sc;
+      const P = (x, y, w, h, c) => R(px + x * sc, py + y * sc, w * sc, h * sc, c);
+      const lw = Math.floor((iw - 1) / sc);               // room width in person pixels
+      P(1, 0, 4, 3, skin); P(1, 0, 4, 1, r.id % 2 ? '#3b2a20' : '#1b1b35'); P(4, 1, 1, 1, '#1b1b35');
+      P(1, 3, 4, 3, body); P(1, 5, 4, 1, dark); P(1, 6, 1, 2, '#2a2d55'); P(4, 6, 1, 2, '#2a2d55');
+      if (st.pre) {
+        // reading the prompt: the paper shrinks as tokens are processed
+        const maxW = Math.max(2, lw - 7), pw = Math.max(1, Math.round(maxW * (1 - st.fill)));
+        P(5, 3, 1, 1, skin);
+        P(6, 2, pw, 4, '#f4e4bc');
+        if (r.prefixLen && sim.cfg.prefix) P(6, 2, Math.max(0, Math.round(pw * r.prefixLen / r.prompt)), 1, '#ffbf3f');
+        for (let k = 0; k < pw - 1; k += 2) P(6 + k, 4, 1, 1, '#b8a98a');
+        if (Math.floor(phase) % 2) P(4, 1, 1, 1, '#4fd1ff');
+      } else if (st.c !== '#ffffff') {
+        // decoding: one token pops out per step and floats up
+        P(5, 3, 1, 1, skin); P(6, 2, 1, 1, skin);
+        const topRoom = Math.floor((ih - 2) / sc);
+        for (let k = 0; k < 3; k++) {
+          const f = ((phase + k * 1.3) % 4) / 4;
+          const tx = 6 + ((k * 2 + r.id) % Math.max(1, lw - 7));
+          const ty = 1 - Math.round(f * (topRoom - 2));
+          if (py + ty * sc > cy) P(tx, ty, 1, 1, f < 0.15 ? '#ffffff' : '#5df27a');
+        }
+        if (stepFlash > 0 && (i + lastSteps) % 2 === 0) R(cx, cy, iw, 1, '#b9ffca');
+      }
+    } else {
+      // small rooms: mini person
+      const px = cx + Math.floor((iw - 3) / 2), py = cy + ih - 5;
+      R(px, py, 3, 2, skin); R(px, py + 2, 3, 3, body);
+      if (st.pre) { const pw = Math.max(1, Math.round((iw - 1) * (1 - st.fill))); R(cx, cy, pw, 1, '#f4e4bc'); }
+      else if (st.c !== '#ffffff') { const f = (phase % 3) / 3; const ty = py - 1 - Math.round(f * (ih - 6)); if (ty >= cy) R(px + 1, ty, 1, 1, '#5df27a'); }
+    }
+  }
+  for (const [cx, cy, iw, ih, w] of outlines) {
+    const c = '#ffd23f';
+    R(cx - 1, cy - 1, iw + 2, 1, c); R(cx - 1, cy + ih, iw + 2, 1, c); R(cx - 1, cy - 1, 1, ih + 2, c); R(cx + iw, cy - 1, 1, ih + 2, c);
+    if (iw >= 14 && ih >= 10) { const label = '+' + (w.pre ? w.n.toLocaleString() : '1'); R(cx + iw - label.length * 4 - 2, cy, label.length * 4 + 2, 6, '#0d0e22'); T(label, cx + iw - 1, cy + 1, w.pre ? '#7ad1ff' : '#5df27a', 4, 'right'); }
+  }
+}
+
+function tank(x, y, w, h) {
+  const d = sim.d, tot = HW.vram * sim.cfg.util;
+  let kv = sim.prefixTok * d.kvTok;
+  for (const r of sim.running) kv += d.state + r.kv * d.kvTok;
+  R(x - 2, y - 2, w + 4, h + 4, '#2b2450'); R(x, y, w, h, '#0d0e22');
+  const hw = (d.weights / tot) * h, ho = (MODEL.overhead / tot) * h, hk = Math.min(h - hw - ho, (kv / tot) * h);
+  R(x, y + h - hw, w, Math.ceil(hw), '#8f96c9');
+  R(x, y + h - hw - ho, w, Math.ceil(ho), '#4a4f80');
+  const full = kv / Math.max(1, d.pool);
+  R(x, y + h - hw - ho - hk, w, Math.ceil(hk), full > 0.9 ? '#ff4f6d' : '#4fd1ff');
+  for (let i = 4; i < h; i += 6) R(x, y + i, 2, 1, '#2b2450');
+  T('VRAM', x + w / 2, y - 9, '#8f96c9', 4, 'center');
+  T('KV', x + w + 3, y + h - hw - ho - hk / 2 - 2, full > 0.9 ? '#ff4f6d' : '#4fd1ff', 4);
+  T('W', x + w + 3, y + h - hw / 2 - 2, '#8f96c9', 4);
+}
+
+// ===================== Tok =====================
+const TK = $('tok').getContext('2d'); let tokMood = 'ok';
+function drawTok(t) {
+  TK.clearRect(0, 0, 16, 16);
+  const body = tokMood === 'bad' ? '#ff9f43' : tokMood === 'happy' ? '#5df27a' : '#4fd1ff';
+  const r = (x, y, w, h, c) => { TK.fillStyle = c; TK.fillRect(x, y, w, h); };
+  r(7, 0, 2, 2, '#ffd23f'); r(7, 2, 1, 2, '#8f96c9'); r(2, 4, 12, 9, '#1b1b35'); r(3, 5, 10, 7, body);
+  const blink = (t % 3000) < 150;
+  r(5, 7, 2, blink ? 1 : 2, '#1b1b35'); r(9, 7, 2, blink ? 1 : 2, '#1b1b35'); r(6, 10, 4, 1, '#1b1b35');
+  if (tokMood !== 'bad') { r(5, 9, 1, 1, '#1b1b35'); r(10, 9, 1, 1, '#1b1b35'); }
+  r(4, 13, 2, 2, '#8f96c9'); r(10, 13, 2, 2, '#8f96c9');
+}
+
+// ===================== HUD =====================
+let hudT = 0;
+function updateHUD(force) {
+  const n = performance.now(); if (!force && n - hudT < 300) return; hudT = n;
+  if (!sim) return;
+  const m = sim.summary(), served = sim.stats.ttft.length;
+  const stallMetric = level && (level.id === 't4' || level.id === 'c1');
+  $('tAvg').textContent = served ? fmt(m.avgTTFT) : '-';
+  $('tQ').textContent = sim.waiting.length; $('tQ').style.color = sim.waiting.length > 8 ? 'var(--red)' : '';
+  $('tItl').textContent = sim.stats.itl.length ? fmt(stallMetric ? m.p99ITL : m.p95ITL) : '-';
+  const kv = sim.d.pool > 0 ? sim.usedBytes() / sim.d.pool : 0;
+  $('tKv').textContent = Math.round(kv * 100) + '%'; $('tKv').style.color = kv > 0.9 ? 'var(--red)' : '';
+  const tot = m.avgQueue + m.avgPrefill;
+  $('bdQ').style.width = tot ? (100 * m.avgQueue) / tot + '%' : '0';
+  $('bdP').style.width = tot ? (100 * m.avgPrefill) / tot + '%' : '0';
+  $('bdTxt').innerHTML = served ? `<span style="color:var(--orange)">queue ${fmt(m.avgQueue)}</span> + <span style="color:var(--cyan)">prefill ${fmt(m.avgPrefill)}</span>` : '<span style="color:var(--orange)">queue</span> + <span style="color:var(--cyan)">prefill</span>';
+  const bits = [`running ${sim.running.length}/${sim.cfg.maxSeqs}`, `errors ${m.errors}`, `preemptions ${m.preempt}`, `stalls ${m.stalls}`];
+  $('status').textContent = bits.join('  ·  ');
+  $('clock').textContent = 'T-' + Math.max(0, (level.duration - sim.now) / 1000).toFixed(0) + 's';
+}
+
+// ===================== loop =====================
+let adviceT = 0;
+function frame(ts) {
+  const dt = Math.min(100, ts - (lastTs || ts)); lastTs = ts;
+  if (sim && running && !paused) {
+    visT += dt;
+    const frozen = stall && visT < stall.until;
+    if (!frozen) simClock += dt * speed;
+    const before = sim.stats.steps;
+    const alive = sim.advance(simClock);
+    if (sim.stats.steps !== before) { stepFlash = 4; lastSteps = sim.stats.steps; }
+    consumeEvents();
+    if (ts - adviceT > 1000) { adviceT = ts; adviceTick(); }
+    if (phase === 'A_run' && level.tips && tipI < level.tips.length && sim.now >= level.tips[tipI][0]) { say(level.tips[tipI][1]); tipI++; blip(990, 0.05); }
+    if (!alive) { updateHUD(true); onRunEnd(); }
+  }
+  if (stepFlash > 0) stepFlash--;
+  if (sim) syncQueue();
+  if (!(stall && visT < stall.until) && !inspecting()) moveSprites(dt);
+  drawWorld(ts); drawTok(ts); updateHUD(false);
+  requestAnimationFrame(frame);
+}
+renderKnobs();
+applyVisibility();
+if (store.get('seenIntro', false)) showMenu(); else showIntro();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
